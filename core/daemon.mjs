@@ -1604,6 +1604,11 @@ let activeConfig = {
   channel: 'auto',
   preset: 'morandi',
   darkPreset: 'onyx',
+  glassStyle: 'liquid',
+  glassBackdrop: 'auto',
+  glassReadingSurface: true,
+  glassStrength: 0.78,
+  glassWallpaper: '',
   installedLocale: 'zh-CN',
   metricsMode: 'compact',
   contextLimit: 256000,
@@ -1692,6 +1697,253 @@ function normalizeLightPresetValue(rawVal) {
     return 'vintage-deep';
   }
   return 'morandi';
+}
+
+const GLASS_WALLPAPER_EXT_MIME = {
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml'
+};
+const GLASS_WALLPAPER_MAX_BYTES = 10 * 1024 * 1024;
+let lastResolvedGlassWallpaperPath = '';
+let cachedGlassWallpaperObj = { path: '', sig: '0:0', name: '', dataUri: '' };
+
+function normalizeGlassStyleValue(rawVal) {
+  const s = String(rawVal || '').trim().toLowerCase();
+  if (s === 'solid' || s === 'off' || s === 'none' || s === '实色') return 'solid';
+  if (s === 'frosted' || s === 'frost' || s === 'matte' || s === '磨砂') return 'frosted';
+  if (s === 'liquid' || s === 'glass' || s === '液态') return 'liquid';
+  return 'liquid';
+}
+
+function normalizeGlassBackdropValue(rawVal) {
+  const s = String(rawVal || '').trim().toLowerCase();
+  if (s === 'prism' || s === '琉璃') return 'prism';
+  if (s === 'ocean' || s === 'aurora' || s === '极光') return 'ocean';
+  if (s === 'custom' || s === 'wallpaper' || s === 'image' || s === '壁纸') return 'custom';
+  if (s === 'none' || s === 'off' || s === '无') return 'none';
+  return 'auto';
+}
+
+function normalizeGlassStrengthValue(rawVal) {
+  const n = Number(rawVal);
+  if (!Number.isFinite(n)) return 0.78;
+  return Math.round(Math.max(0.2, Math.min(1, n)) * 100) / 100;
+}
+
+function expandHomePath(rawPath) {
+  const p = String(rawPath || '').trim();
+  if (!p) return '';
+  if (p === '~') return os.homedir();
+  if (p.startsWith('~/') || p.startsWith('~\\')) return path.join(os.homedir(), p.slice(2));
+  return path.isAbsolute(p) ? p : path.resolve(USER_DIR, p);
+}
+
+function findAutoUserWallpaperPath() {
+  for (const ext of Object.keys(GLASS_WALLPAPER_EXT_MIME)) {
+    const candidate = path.join(USER_DIR, `wallpaper${ext}`);
+    try {
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        return candidate;
+      }
+    } catch {}
+  }
+  return '';
+}
+
+function resolveGlassWallpaperState(rawConfigPath = '') {
+  if (SAFE_MODE) return { path: '', sig: '0:0', name: '', dataUri: '' };
+  let resolved = expandHomePath(rawConfigPath);
+  if (resolved) {
+    try {
+      if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+        resolved = '';
+      }
+    } catch {
+      resolved = '';
+    }
+  }
+  if (!resolved) {
+    resolved = findAutoUserWallpaperPath();
+  }
+  lastResolvedGlassWallpaperPath = resolved;
+  if (!resolved) {
+    cachedGlassWallpaperObj = { path: '', sig: '0:0', name: '', dataUri: '' };
+    return cachedGlassWallpaperObj;
+  }
+  const ext = path.extname(resolved).toLowerCase();
+  const mime = GLASS_WALLPAPER_EXT_MIME[ext];
+  if (!mime) {
+    cachedGlassWallpaperObj = { path: '', sig: '0:0', name: '', dataUri: '' };
+    return cachedGlassWallpaperObj;
+  }
+  const sig = getFileMtimeSig(resolved);
+  if (cachedGlassWallpaperObj.path === resolved && cachedGlassWallpaperObj.sig === sig && cachedGlassWallpaperObj.dataUri) {
+    return cachedGlassWallpaperObj;
+  }
+  try {
+    const st = fs.statSync(resolved);
+    if (!st.isFile() || st.size <= 0 || st.size > GLASS_WALLPAPER_MAX_BYTES) {
+      cachedGlassWallpaperObj = { path: resolved, sig, name: '', dataUri: '' };
+      return cachedGlassWallpaperObj;
+    }
+    const b64 = fs.readFileSync(resolved).toString('base64');
+    cachedGlassWallpaperObj = {
+      path: resolved,
+      sig,
+      name: path.basename(resolved),
+      dataUri: `data:${mime};base64,${b64}`
+    };
+    return cachedGlassWallpaperObj;
+  } catch {
+    return { path: resolved, sig: '0:0', name: '', dataUri: '' };
+  }
+}
+
+function broadcastGlassConfigToTargets(patch, excludeTargetId = null) {
+  if (!activeConfig.enabled || !patch || typeof patch !== 'object') return;
+  const expr = `window.__ag_set_host_glass_config && window.__ag_set_host_glass_config(${JSON.stringify(patch)})`;
+  const tasks = [];
+  for (const [id, entry] of attachedTargets.entries()) {
+    if (!entry?.hostConfirmed) continue;
+    if (entry.updateNewDocScript) {
+      tasks.push(entry.updateNewDocScript().catch(() => {}));
+    }
+    if (!excludeTargetId || id !== excludeTargetId) {
+      if (entry.send) {
+        tasks.push(entry.send('Runtime.evaluate', { expression: expr, returnByValue: false }).catch(() => {}));
+      }
+    }
+  }
+  if (tasks.length > 0) {
+    void Promise.allSettled(tasks);
+  }
+}
+
+function removeManagedUserWallpapers() {
+  for (const ext of Object.keys(GLASS_WALLPAPER_EXT_MIME)) {
+    const candidate = path.join(USER_DIR, `wallpaper${ext}`);
+    try {
+      if (fs.existsSync(candidate)) fs.unlinkSync(candidate);
+    } catch {}
+  }
+}
+
+function persistGlassConfigToUserConfig(patch) {
+  if (SAFE_MODE || !patch || typeof patch !== 'object') return false;
+  const cfgPath = path.join(USER_DIR, 'config.json');
+  const tmpPath = `${cfgPath}.tmp-${process.pid}-gl-${++cfgWriteSeq}`;
+  try {
+    fs.mkdirSync(USER_DIR, { recursive: true });
+    let currentObj = {};
+    if (fs.existsSync(cfgPath)) {
+      let parsed = null;
+      try {
+        const rawText = fs.readFileSync(cfgPath, 'utf8').replace(/^\uFEFF/, '');
+        parsed = JSON.parse(rawText);
+      } catch (parseErr) {
+        logDaemonEvent(`persistGlassConfig skipped: user/config.json unreadable (${parseErr?.message || parseErr})`);
+        return false;
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return false;
+      }
+      currentObj = parsed;
+    }
+
+    const updatedObj = Object.assign({}, currentObj);
+    if (patch.glassStyle !== undefined) {
+      updatedObj.glassStyle = normalizeGlassStyleValue(patch.glassStyle);
+    }
+    if (patch.glassBackdrop !== undefined) {
+      updatedObj.glassBackdrop = normalizeGlassBackdropValue(patch.glassBackdrop);
+    }
+    if (typeof patch.glassReadingSurface === 'boolean') {
+      updatedObj.glassReadingSurface = patch.glassReadingSurface;
+    }
+    if (typeof patch.glassStrength === 'number' && Number.isFinite(patch.glassStrength)) {
+      updatedObj.glassStrength = normalizeGlassStrengthValue(patch.glassStrength);
+    }
+    if (patch.clearWallpaper === true) {
+      removeManagedUserWallpapers();
+      updatedObj.glassWallpaper = '';
+      cachedGlassWallpaperObj = { path: '', sig: '0:0', name: '', dataUri: '' };
+      lastResolvedGlassWallpaperPath = '';
+    } else if (typeof patch.glassWallpaper === 'string') {
+      updatedObj.glassWallpaper = patch.glassWallpaper;
+    }
+
+    atomicWriteTextFileSync(tmpPath, cfgPath, `${JSON.stringify(updatedObj, null, 2)}\n`);
+    if (rebuildBundleIfNeeded({ fromUiPersist: true })) {
+      const tasks = [];
+      for (const [, entry] of attachedTargets.entries()) {
+        if (entry?.hostConfirmed && entry.updateNewDocScript) {
+          tasks.push(entry.updateNewDocScript().catch(() => {}));
+        }
+      }
+      if (tasks.length > 0) void Promise.allSettled(tasks);
+    }
+    return true;
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {}
+    logDaemonEvent(`persistGlassConfig error: ${err?.message || err}`);
+    return false;
+  }
+}
+
+function saveGlassWallpaperFromDataUri(rawPayload) {
+  if (SAFE_MODE) return null;
+  let parsed = null;
+  try {
+    parsed = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+  } catch {
+    return null;
+  }
+  const dataUri = typeof parsed?.dataUri === 'string' ? parsed.dataUri : '';
+  const m = /^data:(image\/(?:png|jpeg|jpg|webp|gif|svg\+xml));base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUri);
+  if (!m) return null;
+  const mimeLower = m[1].toLowerCase();
+  const ext =
+    mimeLower === 'image/png'
+      ? '.png'
+      : mimeLower === 'image/webp'
+        ? '.webp'
+        : mimeLower === 'image/gif'
+          ? '.gif'
+          : mimeLower === 'image/svg+xml'
+            ? '.svg'
+            : '.jpg';
+  let buf;
+  try {
+    buf = Buffer.from(m[2].replace(/\s+/g, ''), 'base64');
+  } catch {
+    return null;
+  }
+  if (!buf || buf.length === 0 || buf.length > GLASS_WALLPAPER_MAX_BYTES) {
+    return null;
+  }
+  try {
+    fs.mkdirSync(USER_DIR, { recursive: true });
+    removeManagedUserWallpapers();
+    const relName = `wallpaper${ext}`;
+    const dstPath = path.join(USER_DIR, relName);
+    fs.writeFileSync(dstPath, buf);
+    const savedState = resolveGlassWallpaperState(relName);
+    persistGlassConfigToUserConfig({ glassBackdrop: 'custom', glassWallpaper: relName });
+    return {
+      glassBackdrop: 'custom',
+      glassWallpaperDataUri: savedState.dataUri,
+      glassWallpaperName: String(parsed?.name || savedState.name || relName).slice(0, 120)
+    };
+  } catch (err) {
+    logDaemonEvent(`saveGlassWallpaper error: ${err?.message || err}`);
+    return null;
+  }
 }
 
 function broadcastPresetToTargets(kind, normalizedVal, excludeTargetId = null) {
@@ -3590,8 +3842,14 @@ function rebuildBundleIfNeeded(opts = {}) {
   );
   const updPreloadSig = !SAFE_MODE ? getUpdateStatusPreloadSig() : 'safe';
   const preserveUpdateUiDuringCommit = Boolean(RUN_ONCE && !SAFE_MODE && readActiveUpgradeLock().active);
+  const autoWpWatchPath = SAFE_MODE ? '' : findAutoUserWallpaperPath();
+  const extraWpWatchFiles = [];
+  if (!SAFE_MODE && lastResolvedGlassWallpaperPath) extraWpWatchFiles.push(lastResolvedGlassWallpaperPath);
+  if (!SAFE_MODE && autoWpWatchPath && autoWpWatchPath !== lastResolvedGlassWallpaperPath) {
+    extraWpWatchFiles.push(autoWpWatchPath);
+  }
   const sig =
-    [...coreFiles, ...userFiles].map(getFileMtimeSig).join('|') +
+    [...coreFiles, ...userFiles, ...extraWpWatchFiles].map(getFileMtimeSig).join('|') +
     `|hostTheme:${hostThemeMode || ''}|safe:${SAFE_MODE}|cleanup:${FORCE_CLEANUP ? 1 : 0}|cli:${CLI_CHANNEL || ''}|editors:${editorsState.sig}|amark:${amarkState.installed ? 1 : 0}|taSidecar:${tokenSidecarInstalled ? 1 : 0}|upd:${updPreloadSig}|keepUpd:${preserveUpdateUiDuringCommit ? 1 : 0}`;
   if (sig === cachedBundleSig && cachedInjectScript) {
     return false;
@@ -3603,11 +3861,32 @@ function rebuildBundleIfNeeded(opts = {}) {
   const preset = SAFE_MODE && activeConfig ? activeConfig.preset : normalizeLightPresetValue(userCfg.preset);
   const darkPreset =
     SAFE_MODE && activeConfig ? activeConfig.darkPreset : normalizeDarkPresetValue(userCfg.darkPreset);
+  const glassStyle =
+    SAFE_MODE && activeConfig
+      ? activeConfig.glassStyle || 'liquid'
+      : normalizeGlassStyleValue(userCfg.glassStyle !== undefined ? userCfg.glassStyle : 'liquid');
+  const glassBackdrop =
+    SAFE_MODE && activeConfig
+      ? activeConfig.glassBackdrop || 'auto'
+      : normalizeGlassBackdropValue(userCfg.glassBackdrop !== undefined ? userCfg.glassBackdrop : 'auto');
+  const glassReadingSurface =
+    SAFE_MODE && activeConfig
+      ? activeConfig.glassReadingSurface !== false
+      : userCfg.glassReadingSurface !== false;
+  const glassStrength =
+    SAFE_MODE && activeConfig
+      ? normalizeGlassStrengthValue(activeConfig.glassStrength)
+      : normalizeGlassStrengthValue(userCfg.glassStrength);
+  const glassWallpaper = SAFE_MODE ? '' : String(userCfg.glassWallpaper || '').trim();
+  const glassWpState = resolveGlassWallpaperState(glassWallpaper);
   const rawInstalledLocale = String(userCfg.installedLocale || 'zh-CN').trim() || 'zh-CN';
   const installedLocale =
     rawInstalledLocale === 'none' || rawInstalledLocale === 'zh-CN' ? rawInstalledLocale : 'zh-CN';
   const prevActivePreset = activeConfig ? activeConfig.preset : null;
   const prevActiveDarkPreset = activeConfig ? activeConfig.darkPreset : null;
+  const prevActiveGlassSig = activeConfig
+    ? `${activeConfig.glassStyle}|${activeConfig.glassBackdrop}|${activeConfig.glassReadingSurface}|${activeConfig.glassStrength}|${activeConfig.glassWallpaper || ''}`
+    : null;
   const prevActiveI18nEnabled = activeConfig?.modules ? activeConfig.modules.i18n !== false : null;
   if (activeConfig && preset !== prevActivePreset) {
     targetLightPresets.clear();
@@ -3741,7 +4020,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     !normalizedSelectors.excludeI18n.includes('data-ag-patch-update-row')
   ) {
     normalizedSelectors.excludeI18n +=
-      ', [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"]';
+      ', [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-glass-style-row="1"], [data-ag-glass-backdrop-row="1"], [data-ag-glass-reading-row="1"]';
   }
   if (
     typeof normalizedSelectors.excludeI18n === 'string' &&
@@ -3771,6 +4050,11 @@ function rebuildBundleIfNeeded(opts = {}) {
     channel,
     preset,
     darkPreset,
+    glassStyle,
+    glassBackdrop,
+    glassReadingSurface,
+    glassStrength,
+    glassWallpaper,
     installedLocale,
     metricsMode,
     contextLimit,
@@ -3816,6 +4100,11 @@ function rebuildBundleIfNeeded(opts = {}) {
     .update(
       JSON.stringify({
         installedLocale,
+        glassStyle,
+        glassBackdrop,
+        glassReadingSurface,
+        glassStrength,
+        glassWallpaperSig: glassWpState.sig,
         i18nOverrideKeys,
         metricsMode,
         tokenPricing,
@@ -3832,12 +4121,26 @@ function rebuildBundleIfNeeded(opts = {}) {
     .digest('hex')
     .slice(0, 8);
 
+  const nextActiveGlassSig = `${glassStyle}|${glassBackdrop}|${glassReadingSurface}|${glassStrength}|${glassWallpaper}`;
   if (!fromUiPersist && enabled) {
     if (prevActivePreset && preset !== prevActivePreset) {
       broadcastPresetToTargets('light', preset, null);
     }
     if (prevActiveDarkPreset && darkPreset !== prevActiveDarkPreset) {
       broadcastPresetToTargets('dark', darkPreset, null);
+    }
+    if (prevActiveGlassSig && nextActiveGlassSig !== prevActiveGlassSig) {
+      broadcastGlassConfigToTargets(
+        {
+          glassStyle,
+          glassBackdrop,
+          glassReadingSurface,
+          glassStrength,
+          glassWallpaperDataUri: glassWpState.dataUri,
+          glassWallpaperName: glassWpState.name
+        },
+        null
+      );
     }
     if (prevActiveI18nEnabled !== null && (modules.i18n !== false) !== prevActiveI18nEnabled) {
       broadcastUiLangToTargets(modules.i18n === false ? 'en' : 'target', null);
@@ -3877,6 +4180,12 @@ function rebuildBundleIfNeeded(opts = {}) {
     enabled,
     preset,
     darkPreset,
+    glassStyle,
+    glassBackdrop,
+    glassReadingSurface,
+    glassStrength,
+    glassWallpaperDataUri: glassWpState.dataUri,
+    glassWallpaperName: glassWpState.name,
     installedLocale,
     cssText: pageCss,
     customCss,
@@ -3897,6 +4206,11 @@ function rebuildBundleIfNeeded(opts = {}) {
       channel,
       preset,
       darkPreset,
+      glassStyle,
+      glassBackdrop,
+      glassReadingSurface,
+      glassStrength,
+      glassWallpaper,
       installedLocale,
       contextLimit,
       contextLimitOverride,
@@ -3915,6 +4229,7 @@ function rebuildBundleIfNeeded(opts = {}) {
   const iframeModules = Object.assign({}, modules, { tokenAnalytics: false, contextMenu: false, updateCheck: false });
   const iframePayload = Object.assign({}, bootPayload, {
     cssText: iframeCss,
+    glassWallpaperDataUri: '',
     installedEditors: [],
     updateStatus: null,
     modules: iframeModules,
@@ -7332,7 +7647,7 @@ function attachTarget(target, endpoint) {
         const darkVal = isValidDarkPresetName(parentDarkPreset) ? parentDarkPreset : null;
         const lightVal = parentLightPreset ? normalizeLightPresetValue(parentLightPreset) : null;
         return {
-          script: `window.__ag_host_theme_mode=${modeVal ? JSON.stringify(modeVal) : 'null'};\nwindow.__ag_host_dark_preset=${darkVal ? JSON.stringify(darkVal) : 'null'};\nwindow.__ag_host_light_preset=${lightVal ? JSON.stringify(lightVal) : 'null'};\nwindow.__ag_host_ui_lang=${JSON.stringify(uiLangVal)};\n${cachedIframeInjectScript}`,
+          script: `window.__ag_host_theme_mode=${modeVal ? JSON.stringify(modeVal) : 'null'};\nwindow.__ag_host_dark_preset=${darkVal ? JSON.stringify(darkVal) : 'null'};\nwindow.__ag_host_light_preset=${lightVal ? JSON.stringify(lightVal) : 'null'};\nwindow.__ag_host_glass_style=${JSON.stringify(activeConfig.glassStyle || 'liquid')};\nwindow.__ag_host_glass_backdrop=${JSON.stringify(activeConfig.glassBackdrop || 'auto')};\nwindow.__ag_host_glass_reading=${JSON.stringify(activeConfig.glassReadingSurface !== false)};\nwindow.__ag_host_glass_strength=${JSON.stringify(activeConfig.glassStrength ?? 0.78)};\nwindow.__ag_host_ui_lang=${JSON.stringify(uiLangVal)};\n${cachedIframeInjectScript}`,
           parentMode: modeVal || '',
           parentDarkPreset: darkVal || '',
           parentLightPreset: lightVal || '',
@@ -7345,7 +7660,7 @@ function attachTarget(target, endpoint) {
           .then(async () => {
             const { script, parentMode, parentDarkPreset, parentLightPreset, uiLangVal } = buildTargetInjectScript();
             const updSig = target.type === 'page' ? getUpdateStatusPreloadSig() : '';
-            const nextSig = `${activeConfig.enabled}|${cachedPatchVersion}|${activeConfig.preset || ''}|${activeConfig.darkPreset || ''}|${uiLangVal || ''}|${parentMode}|${parentDarkPreset || ''}|${parentLightPreset || ''}|${updSig}`;
+            const nextSig = `${activeConfig.enabled}|${cachedPatchVersion}|${activeConfig.preset || ''}|${activeConfig.darkPreset || ''}|${activeConfig.glassStyle || ''}|${activeConfig.glassBackdrop || ''}|${activeConfig.glassReadingSurface ? 1 : 0}|${uiLangVal || ''}|${parentMode}|${parentDarkPreset || ''}|${parentLightPreset || ''}|${updSig}`;
             if (!force && evalScriptId && nextSig === lastNewDocSig) return;
             if (evalScriptId) {
               await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: evalScriptId });
@@ -7845,6 +8160,8 @@ function attachTarget(target, endpoint) {
             await send('Runtime.addBinding', { name: '__agSetDarkPreset' });
             await send('Runtime.addBinding', { name: '__agSetLightPreset' });
             await send('Runtime.addBinding', { name: '__agSetUiLang' });
+            await send('Runtime.addBinding', { name: '__agSetGlassConfig' });
+            await send('Runtime.addBinding', { name: '__agSetGlassWallpaper' });
             await send('Runtime.addBinding', { name: '__agSyncHostThemeMode' });
             await send('Runtime.addBinding', { name: '__agOpenInBrowser' });
             await send('Runtime.addBinding', { name: '__agOpenInEditor' });
@@ -8114,6 +8431,45 @@ function attachTarget(target, endpoint) {
             const persistedOk = SAFE_MODE ? true : persistUiLangToUserConfig(normLang, true);
             if (persistedOk) {
               broadcastUiLangToTargets(normLang, target.id);
+            }
+            return;
+          }
+          if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agSetGlassConfig') {
+            if (!hostConfirmed || target.type !== 'page' || !activeConfig.enabled) {
+              return;
+            }
+            let patch = null;
+            try {
+              patch = JSON.parse(String(msg.params.payload || '{}'));
+            } catch {
+              return;
+            }
+            if (!patch || typeof patch !== 'object') return;
+            const normPatch = {};
+            if (patch.glassStyle !== undefined) normPatch.glassStyle = normalizeGlassStyleValue(patch.glassStyle);
+            if (patch.glassBackdrop !== undefined) normPatch.glassBackdrop = normalizeGlassBackdropValue(patch.glassBackdrop);
+            if (typeof patch.glassReadingSurface === 'boolean') normPatch.glassReadingSurface = patch.glassReadingSurface;
+            if (typeof patch.glassStrength === 'number' && Number.isFinite(patch.glassStrength)) {
+              normPatch.glassStrength = normalizeGlassStrengthValue(patch.glassStrength);
+            }
+            if (patch.clearWallpaper === true) {
+              normPatch.clearWallpaper = true;
+              normPatch.glassWallpaperDataUri = '';
+              normPatch.glassWallpaperName = '';
+            }
+            if (!SAFE_MODE) {
+              persistGlassConfigToUserConfig(normPatch);
+            }
+            broadcastGlassConfigToTargets(normPatch, target.id);
+            return;
+          }
+          if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agSetGlassWallpaper') {
+            if (!hostConfirmed || target.type !== 'page' || !activeConfig.enabled || SAFE_MODE) {
+              return;
+            }
+            const saved = saveGlassWallpaperFromDataUri(msg.params.payload);
+            if (saved) {
+              broadcastGlassConfigToTargets(saved, target.id);
             }
             return;
           }

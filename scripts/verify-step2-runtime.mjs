@@ -157,6 +157,9 @@ function createMockDomEnv({ platform = "darwin", customWindowControls = false } 
     if (sel === "[data-chuanban-bridge-wallpaper]") {
       return el.hasAttribute("data-chuanban-bridge-wallpaper");
     }
+    if (sel === "[data-chuanban-glass-backdrop]") {
+      return el.hasAttribute("data-chuanban-glass-backdrop");
+    }
     if (sel === '[data-plugin-theme-wallpaper]:not([data-chuanban-bridge-wallpaper])') {
       return el.hasAttribute("data-plugin-theme-wallpaper") && !el.hasAttribute("data-chuanban-bridge-wallpaper");
     }
@@ -432,6 +435,67 @@ function createMockDomEnv({ platform = "darwin", customWindowControls = false } 
     assert.equal(env.elementsById.get(id), undefined, `Style tag #${id} must be removed on enabled=false`);
   }
   console.log("✓ Test 4 passed: auto `bridge` -> `yield` open-day handoff, `native` passthrough & `enabled=false` teardown verified.");
+}
+
+// 5. Verify Glass Material Engine (`liquid` / `frosted` / `solid`), backdrops (`auto` / `prism` / `ocean` / `custom` / `none`), WCV guard & teardown
+{
+  const env = createMockDomEnv({ platform: "darwin" });
+  // Default boot: liquid + auto + reading surface enabled
+  env.execBoot({ preset: "morandi", hostThemeMode: "light" });
+  assert.equal(env.documentElement.getAttribute("data-ag-glass"), "liquid");
+  assert.equal(env.documentElement.getAttribute("data-ag-glass-active"), "1");
+  assert.equal(env.documentElement.getAttribute("data-ag-glass-backdrop"), "auto");
+  assert.equal(env.documentElement.getAttribute("data-ag-glass-has-backdrop"), "1");
+  assert.equal(env.documentElement.getAttribute("data-ag-glass-reading"), "1");
+  const sheet = env.elementsById.get("ag-theme-bridge-vars");
+  assert.ok(sheet.textContent.includes("--ag-glass-blur:"), "Liquid glass must emit --ag-glass-blur");
+  assert.ok(sheet.textContent.includes("--ag-glass-composer-bg:"), "Liquid glass must emit --ag-glass-composer-bg");
+  let bd = env.document.querySelector("[data-chuanban-glass-backdrop]");
+  assert.ok(bd, "Auto ambient glass backdrop should mount in liquid mode");
+  assert.equal(bd.getAttribute("data-chuanban-glass-backdrop"), "auto");
+  assert.ok(bd.innerHTML.includes("data:image/svg+xml,"), "Auto ambient backdrop should use vector SVG Data URI");
+
+  // Switch to Prism dark + Frosted glass via host sync API
+  env.body.classList.add("dark");
+  env.windowObj.__ag_set_host_glass_config({ glassStyle: "frosted", glassBackdrop: "prism", glassReadingSurface: false });
+  assert.equal(env.documentElement.getAttribute("data-ag-glass"), "frosted");
+  assert.equal(env.documentElement.getAttribute("data-ag-glass-active"), "1");
+  assert.equal(env.documentElement.getAttribute("data-ag-glass-backdrop"), "prism");
+  assert.equal(env.documentElement.getAttribute("data-ag-glass-reading"), "0");
+  assert.ok(sheet.textContent.includes("--ag-glass-sat: 122% !important;"), "Frosted glass must use calm 122% saturation");
+  bd = env.document.querySelector("[data-chuanban-glass-backdrop]");
+  assert.ok(bd && bd.getAttribute("data-chuanban-glass-backdrop") === "prism");
+
+  // Custom local wallpaper Data URI
+  const fakePng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  env.windowObj.__ag_set_host_glass_config({ glassStyle: "liquid", glassBackdrop: "custom", glassWallpaperDataUri: fakePng, glassWallpaperName: "demo.png" });
+  bd = env.document.querySelector("[data-chuanban-glass-backdrop]");
+  assert.ok(bd && bd.getAttribute("data-chuanban-glass-backdrop") === "custom");
+  assert.ok(bd.innerHTML.includes(fakePng), "Custom wallpaper must render supplied Data URI");
+
+  // WCV browser-hole active -> glass backdrop must immediately retreat
+  env.body.setAttribute("data-has-browser-hole", "true");
+  assert.equal(env.document.querySelector("[data-chuanban-glass-backdrop]"), null, "Glass backdrop must retreat on browser hole");
+  assert.equal(env.documentElement.getAttribute("data-ag-glass-has-backdrop"), "0");
+  env.body.removeAttribute("data-has-browser-hole");
+  assert.ok(env.document.querySelector("[data-chuanban-glass-backdrop]"), "Glass backdrop must restore when browser hole closes");
+
+  // Switch to `solid` -> backdrop removed, zero --ag-glass-blur tokens
+  env.windowObj.__ag_set_host_glass_config({ glassStyle: "solid" });
+  assert.equal(env.documentElement.getAttribute("data-ag-glass"), "solid");
+  assert.equal(env.documentElement.getAttribute("data-ag-glass-active"), "0");
+  assert.equal(env.documentElement.getAttribute("data-ag-glass-has-backdrop"), "0");
+  assert.equal(env.document.querySelector("[data-chuanban-glass-backdrop]"), null);
+  assert.ok(!sheet.textContent.includes("--ag-glass-blur:"), "Solid mode must omit --ag-glass-blur tokens");
+
+  // Restore liquid + full teardown on enabled=false
+  env.windowObj.__ag_set_host_glass_config({ glassStyle: "liquid", glassBackdrop: "ocean" });
+  assert.ok(env.document.querySelector("[data-chuanban-glass-backdrop]"));
+  env.execBoot({ enabled: false });
+  assert.equal(env.document.querySelector("[data-chuanban-glass-backdrop]"), null, "Glass backdrop must be removed on enabled=false");
+  assert.equal(env.documentElement.getAttribute("data-ag-glass"), null, "data-ag-glass must be cleared on enabled=false");
+  assert.equal(env.documentElement.getAttribute("data-ag-glass-active"), null, "data-ag-glass-active must be cleared on enabled=false");
+  console.log("✓ Test 5 passed: Glass Material Engine (liquid/frosted/solid, auto/prism/ocean/custom/none, WCV hole guard & teardown) verified.");
 }
 
 console.log(`=== All Step 2 runtime & stylesheet checks PASSED (${bundle.themes.length} SSoT themes) ===`);

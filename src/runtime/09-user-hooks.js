@@ -5,6 +5,22 @@
     version: PATCH_VERSION,
     preset: DEFAULT_PRESET,
     darkPreset: DEFAULT_DARK_PRESET,
+    get glassStyle() {
+      return window.__ag_runtime_glass_style || DEFAULT_GLASS_STYLE;
+    },
+    get glassBackdrop() {
+      return window.__ag_runtime_glass_backdrop || DEFAULT_GLASS_BACKDROP;
+    },
+    get glassReadingSurface() {
+      return typeof window.__ag_runtime_glass_reading === 'boolean'
+        ? window.__ag_runtime_glass_reading
+        : DEFAULT_GLASS_READING;
+    },
+    get glassStrength() {
+      return typeof window.__ag_runtime_glass_strength === 'number'
+        ? window.__ag_runtime_glass_strength
+        : DEFAULT_GLASS_STRENGTH;
+    },
     config: boot.config || {},
     modules: MODULES,
     features: MODULES,

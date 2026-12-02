@@ -152,6 +152,22 @@
 
   const DEFAULT_PRESET = boot.preset || 'morandi';
   const DEFAULT_DARK_PRESET = boot.darkPreset || 'onyx';
+  const DEFAULT_GLASS_STYLE = (() => {
+    const raw = String(boot.glassStyle || 'liquid').trim().toLowerCase();
+    return raw === 'solid' || raw === 'frosted' || raw === 'liquid' ? raw : 'liquid';
+  })();
+  const DEFAULT_GLASS_BACKDROP = (() => {
+    const raw = String(boot.glassBackdrop || 'auto').trim().toLowerCase();
+    return raw === 'auto' || raw === 'prism' || raw === 'ocean' || raw === 'custom' || raw === 'none' ? raw : 'auto';
+  })();
+  const DEFAULT_GLASS_READING = boot.glassReadingSurface !== false;
+  const DEFAULT_GLASS_STRENGTH = (() => {
+    const n = Number(boot.glassStrength);
+    if (!Number.isFinite(n)) return 0.78;
+    return Math.max(0.2, Math.min(1, n));
+  })();
+  const BOOT_GLASS_WALLPAPER_DATA_URI = typeof boot.glassWallpaperDataUri === 'string' ? boot.glassWallpaperDataUri : '';
+  const BOOT_GLASS_WALLPAPER_NAME = typeof boot.glassWallpaperName === 'string' ? boot.glassWallpaperName : '';
   const FONT_MODE = boot.fontMode === 'native' ? 'native' : 'anthropic';
   const RAW_INSTALLED_LOCALE = String(boot.installedLocale || 'zh-CN').trim() || 'zh-CN';
   // 当前第一阶段仅实装 zh-CN 词典与无词典 none；非法预留值统一回落至 zh-CN 防按钮与词典语言错配
@@ -187,6 +203,51 @@
       followSystemPairSep: ' · ',
       followSystemNativeDesc: '原版浅色 · 原版深色',
       followSystemTooltip: '随操作系统自动切换浅色与深色预设（点击反极性预设将立即切换预览并退出跟随）',
+      glassStyleLabel: '表面材质',
+      glassStyleButtons: {
+        solid: '实色',
+        frosted: '磨砂',
+        liquid: '液态'
+      },
+      glassStyleTooltips: {
+        solid: '纯净实色 · 船板原版零模糊质感',
+        frosted: '轻柔磨砂 · 雾面柔和护眼',
+        liquid: '液态玻璃 · 半透高光折射质感'
+      },
+      glassStyleDescs: {
+        solid: '纯净实色 · 保持原版无模糊渲染',
+        frosted: '轻柔磨砂 · 克制雾面半透明，久看更护眼',
+        liquid: '液态玻璃 · 通透高光描边与光影折射，适配全 8 套配色'
+      },
+      glassBackdropLabel: '玻璃底景',
+      glassBackdropButtons: {
+        auto: '柔光',
+        prism: '琉璃',
+        ocean: '极光',
+        custom: '壁纸',
+        none: '无'
+      },
+      glassBackdropTooltips: {
+        auto: '主题柔光 · 自动跟随当前 8 套配色生成流彩底景',
+        prism: '琉璃棱镜 · 苹果风通透棱镜流光（自动分日夜）',
+        ocean: '深海极光 · 静谧深海/冰川极光（自动分日夜）',
+        custom: '本地壁纸 · 点击选择本机图片作为玻璃底景',
+        none: '无底景 · 保持纯色画布，仅对浮层/输入框启用毛玻璃'
+      },
+      glassBackdropDescs: {
+        auto: '随当前主题自动配色，无需额外壁纸',
+        prism: '内置矢量琉璃棱镜，自动适配浅色与夜间模式',
+        ocean: '内置矢量深海/冰川极光，自动适配浅色与夜间模式',
+        custom: '自定义本地壁纸（点击「壁纸」可随时更换）',
+        customEmpty: '尚未选择本地壁纸（当前回退主题柔光，点击「壁纸」选图）',
+        none: '仅叠加组件启用毛玻璃，背景保持纯色画布'
+      },
+      glassWallpaperPickBtn: '换图',
+      glassWallpaperClearBtn: '清除',
+      glassWallpaperClearTooltip: '清除本地自定义壁纸并恢复主题柔光',
+      glassReadingLabel: '阅读玻璃底板',
+      glassReadingDesc: '为 AI 回复正文添加通透护眼底板，并严格限制宽表格防溢出',
+      glassReadingTooltip: '开启后 AI 回复区域呈现柔和半透玻璃卡片，并隔离宽 Markdown 表格溢出',
       updateRowLabel: '主题补丁版本',
       updateUpToDate: '已是最新',
       updatePrereleaseBadge: 'RC 测试版',
@@ -238,6 +299,51 @@
       followSystemPairSep: ' · ',
       followSystemNativeDesc: '純正ライト · 純正ダーク',
       followSystemTooltip: 'OSの設定に合わせてライト／ダークを自動切替（反対極性のプリセットを選ぶと追従を解除して即時切替）',
+      glassStyleLabel: 'サーフェス質感',
+      glassStyleButtons: {
+        solid: 'ソリッド',
+        frosted: '磨りガラス',
+        liquid: 'リキッド'
+      },
+      glassStyleTooltips: {
+        solid: 'ソリッド · ブラーなしの純正質感',
+        frosted: '磨りガラス · 目に優しいマット半透明',
+        liquid: 'リキッドガラス · 光沢ハイライト付き高透過ガラス'
+      },
+      glassStyleDescs: {
+        solid: 'ブラーなしの純正ソリッド表示',
+        frosted: '控えめなマット磨りガラス（長時間閲覧向け）',
+        liquid: '全 8 配色に自動調和するリキッドガラス質感'
+      },
+      glassBackdropLabel: 'ガラス背景',
+      glassBackdropButtons: {
+        auto: '自動',
+        prism: 'プリズム',
+        ocean: 'オーシャン',
+        custom: '壁紙',
+        none: 'なし'
+      },
+      glassBackdropTooltips: {
+        auto: 'テーマ連動アンビエント背景',
+        prism: '内蔵リキッドプリズム背景（昼夜自動切替）',
+        ocean: '内蔵オーシャンオーロラ背景（昼夜自動切替）',
+        custom: 'ローカル画像を選択して背景に設定',
+        none: '背景なし（浮遊要素のみブラー）'
+      },
+      glassBackdropDescs: {
+        auto: '現在のテーマ配色に合わせた自動柔光背景',
+        prism: 'プリズムグラデーション（ライト／ダーク自動対応）',
+        ocean: 'ディープオーシャン／氷河ミスト（昼夜自動対応）',
+        custom: 'カスタムローカル壁紙を使用中',
+        customEmpty: '壁紙未選択（自動柔光にフォールバック中）',
+        none: '単色キャンバスのまま浮遊UIのみブラー'
+      },
+      glassWallpaperPickBtn: '選択',
+      glassWallpaperClearBtn: '削除',
+      glassWallpaperClearTooltip: 'カスタム壁紙を削除して自動柔光に戻す',
+      glassReadingLabel: '本文グラスカード',
+      glassReadingDesc: 'AI 応答に半透明の閲覧用ガラスカードを追加し、広い表のはみ出しを防止',
+      glassReadingTooltip: 'AI 応答を柔らかなガラスカードで包み、幅広テーブルを内包します',
       updateRowLabel: 'パッチバージョン',
       updateUpToDate: '最新',
       updatePrereleaseBadge: 'RC テスト版',
@@ -288,6 +394,51 @@
     followSystemPairSep: ' · ',
     followSystemNativeDesc: 'Original Light · Original Dark',
     followSystemTooltip: 'Auto-switch light/dark presets with OS (clicking an opposite-polarity preset previews immediately and exits follow mode)',
+    glassStyleLabel: 'Surface Material',
+    glassStyleButtons: {
+      solid: 'Solid',
+      frosted: 'Frost',
+      liquid: 'Liquid'
+    },
+    glassStyleTooltips: {
+      solid: 'Pure Solid · Original zero-blur appearance',
+      frosted: 'Soft Frost · Calm matte translucent glass',
+      liquid: 'Liquid Glass · Translucent specular glass with refraction'
+    },
+    glassStyleDescs: {
+      solid: 'Pure solid surfaces with zero backdrop blur',
+      frosted: 'Calm matte frosted glass for comfortable long reading',
+      liquid: 'Specular liquid glass auto-tinted to all 8 theme palettes'
+    },
+    glassBackdropLabel: 'Glass Backdrop',
+    glassBackdropButtons: {
+      auto: 'Auto',
+      prism: 'Prism',
+      ocean: 'Ocean',
+      custom: 'Image',
+      none: 'None'
+    },
+    glassBackdropTooltips: {
+      auto: 'Theme-Adaptive Ambient Glow · Auto-matches active color theme',
+      prism: 'Liquid Prism · Luminous vector prism backdrop (light & dark)',
+      ocean: 'Deep Ocean · Aurora & glacier mist backdrop (light & dark)',
+      custom: 'Custom Wallpaper · Pick a local image file',
+      none: 'No Backdrop · Solid canvas with blurred overlays only'
+    },
+    glassBackdropDescs: {
+      auto: 'Soft ambient glow harmonized with the active theme',
+      prism: 'Built-in Liquid Prism vector backdrop (day/night)',
+      ocean: 'Built-in Ocean & Glacier vector backdrop (day/night)',
+      custom: 'Using local custom wallpaper (click Image to replace)',
+      customEmpty: 'No custom image yet (falling back to Auto; click Image to pick)',
+      none: 'Solid canvas with glass blur on floating surfaces only'
+    },
+    glassWallpaperPickBtn: 'Pick',
+    glassWallpaperClearBtn: 'Clear',
+    glassWallpaperClearTooltip: 'Remove custom wallpaper and return to Auto glow',
+    glassReadingLabel: 'Reading Glass Card',
+    glassReadingDesc: 'Soft translucent backdrop behind AI replies with wide-table containment',
+    glassReadingTooltip: 'Adds a translucent reading card to AI responses and prevents wide Markdown tables from overflowing',
     updateRowLabel: 'Patch Version',
     updateUpToDate: 'Up to date',
     updatePrereleaseBadge: 'Pre-release',
@@ -348,7 +499,7 @@
   }
 
   const DEFAULT_EXCLUDE_I18N =
-    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
+    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-glass-style-row="1"], [data-ag-glass-backdrop-row="1"], [data-ag-glass-reading-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
 
   function cleanupTokenAnalyticsDom() {
     try {
@@ -821,10 +972,17 @@
       const finalBgLum = computeColorLuminance(bgHex);
       const contrastOk = finalBgLum !== null && fgLum !== null && Math.abs(finalBgLum - fgLum) >= 0.4;
       const fgHex = fgPolarityOk && contrastOk ? rawFgHex : fbFg;
-      const sig = bgHex + '|' + fgHex;
+      const glassActive =
+        curPreset !== 'native' &&
+        document.documentElement &&
+        (document.documentElement.getAttribute('data-ag-glass') === 'liquid' ||
+          document.documentElement.getAttribute('data-ag-glass') === 'frosted') &&
+        document.documentElement.getAttribute('data-ag-glass-has-backdrop') === '1';
+      const overlayColor = glassActive ? '#00000000' : bgHex;
+      const sig = overlayColor + '|' + fgHex;
       if (force || window.__ag_last_overlay_sig !== sig) {
         window.__ag_last_overlay_sig = sig;
-        Promise.resolve(setOverlay({ color: bgHex, symbolColor: fgHex })).catch(() => {});
+        Promise.resolve(setOverlay({ color: overlayColor, symbolColor: fgHex })).catch(() => {});
       }
     } catch (e) {}
   }
@@ -918,6 +1076,7 @@
     }
     try {
       document.querySelectorAll('[data-ag-sys-follow-row="1"]').forEach((el) => el.remove());
+      document.querySelectorAll('[data-ag-glass-style-row="1"], [data-ag-glass-backdrop-row="1"], [data-ag-glass-reading-row="1"]').forEach((el) => el.remove());
       document.querySelectorAll('[data-ag-lang-row="1"]').forEach((el) => el.remove());
       document.querySelectorAll('[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"]').forEach((el) => el.remove());
       window.__ag_on_update_status = null;
@@ -1107,7 +1266,24 @@
     if (typeof window.__ag_clear_v620_bridge === 'function') window.__ag_clear_v620_bridge();
     const legacyBridgeWp = document.querySelector('[data-chuanban-bridge-wallpaper]');
     if (legacyBridgeWp) legacyBridgeWp.remove();
-    for (const a of ['data-ag-v7-mode', 'data-ag-v7-theme', 'data-ag-prose', 'data-ag-flat-surface', 'data-ag-zero-ink-bleed']) document.documentElement.removeAttribute(a);
+    const legacyGlassBd = document.querySelector('[data-chuanban-glass-backdrop]');
+    if (legacyGlassBd) legacyGlassBd.remove();
+    for (const a of [
+      'data-ag-v7-mode',
+      'data-ag-v7-theme',
+      'data-ag-prose',
+      'data-ag-flat-surface',
+      'data-ag-zero-ink-bleed',
+      'data-ag-glass',
+      'data-ag-glass-active',
+      'data-ag-glass-backdrop',
+      'data-ag-glass-has-backdrop',
+      'data-ag-glass-reading'
+    ]) document.documentElement.removeAttribute(a);
+    window.__ag_set_glass_style_fn = null;
+    window.__ag_set_glass_backdrop_fn = null;
+    window.__ag_set_glass_reading_fn = null;
+    window.__ag_set_host_glass_config = null;
     document.documentElement.removeAttribute('data-ag-preset');
     document.documentElement.removeAttribute('data-ag-dark-preset');
     document.documentElement.removeAttribute('data-ag-theme-mode');

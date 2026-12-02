@@ -15,16 +15,16 @@
   },
   "files": {
     "daemon.mjs": {
-      "sha256": "72b3ee071abb6df6c3989c4cd6cfc55efea42fd082feb7d56abe1ef8fdfee8ad",
-      "bytes": 384193
+      "sha256": "500bfac06c55eb19c9073bca19730e4c500e34723a479027bb297c3f3f39242e",
+      "bytes": 398152
     },
     "runtime.js": {
-      "sha256": "bfdc379d3b76ff8a2d43906bf84323988ca992de37a9e9dfcbfbdc292a6d7a92",
-      "bytes": 510282
+      "sha256": "877bc0e4fad79be9dd9308b95f0b86b20f38c9cfda3d703dcf013150f4fa740f",
+      "bytes": 575836
     },
     "theme.css": {
-      "sha256": "93f306a6541e186cef015a3e654135e983ffd724e5b78f8ae8337c4e50e7fca0",
-      "bytes": 89110
+      "sha256": "b8ee5ccd75314d063102f3a4ac655f1ca7a55ab943fd7d7f0aaaec4b30461619",
+      "bytes": 119791
     },
     "i18n.json": {
       "sha256": "7541c20e6d48e4ca8d789cdbb66243f72b8eed7379bbe489cae8610885f0d379",

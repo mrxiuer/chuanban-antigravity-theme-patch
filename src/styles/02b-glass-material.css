@@ -1,0 +1,308 @@
+/* ============================================================================
+ * Chuanban Glass Engine — 02b-glass-material.css
+ * Theme-harmonized Liquid Glass & Soft Frost material layer.
+ * - Zero hardcoded palettes: all glass tints flow from active Chuanban tokens
+ *   via `--ag-glass-*` custom properties computed in `01-theme-bridge.js`.
+ * - Single-layer blur discipline: never stacks backdrop-filter on parent + child.
+ * - Blink-bucket-friendly selectors (no right-most universal `*` or nested `:is`).
+ * - Full Antigravity 2.37.0+ WCV browser-hole transparency protection.
+ * ============================================================================ */
+
+/* 1. Edge-to-Edge Backdrop Immersion (only when glass backdrop is mounted & no WCV hole) */
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] body:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) {
+  background-color: transparent !important;
+  --shell: transparent;
+  --shell-canvas: transparent;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] #root {
+  position: relative !important;
+  z-index: 1 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] .agy-shell,
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] body[data-agy-theme] .agy-shell,
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] .agy-inset-shell,
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] body[data-agy-theme] .agy-inset-shell,
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] .agy-sheet,
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] .agy-sheet[data-sheet-inset],
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] [data-main-content-body]:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]),
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] [data-testid="conversation-view"],
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] .browser-hole-opaque > .flex-1.min-h-0.flex.flex-col {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+/* Soften macOS/Windows inset-sheet hairline frame so ambient/wallpaper flows edge-to-edge */
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] .agy-sheet[data-sheet-inset] [data-main-content-body]:not([data-has-browser-hole="true"])::after {
+  box-shadow: inset 0 0 0 0.5px var(--ag-glass-rim-subtle, var(--card-border)) !important;
+}
+
+/* Remove harsh opaque horizontal scroll-fade band above the floating composer */
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] .absolute.bottom-0.z-10.pointer-events-none {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+/* 2. Top Title / Menu Bar — Single-Layer Glass Ribbon */
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] .shrink-0.flex.bg-sidebar:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]):not(.browser-hole-ancestor) {
+  position: relative !important;
+  z-index: 90 !important;
+  background: var(--ag-glass-title-bg) !important;
+  backdrop-filter: blur(var(--ag-glass-blur-md, 16px)) saturate(var(--ag-glass-sat, 175%)) !important;
+  -webkit-backdrop-filter: blur(var(--ag-glass-blur-md, 16px)) saturate(var(--ag-glass-sat, 175%)) !important;
+  border-bottom: 1px solid var(--ag-glass-rim-subtle, var(--border)) !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"] .shrink-0.flex.bg-sidebar:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]):not(.browser-hole-ancestor) {
+  box-shadow: inset 0 -1px 0 var(--ag-glass-inner-bot, transparent) !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="title-menu-bar"] {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* 3. Left Sidebar — Single-Layer Glass Column (inner list stays transparent to prevent double blur) */
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="sidebar-split"] > div:first-child .bg-sidebar.h-full:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]):not(.browser-hole-ancestor) {
+  background: var(--ag-glass-sidebar-bg) !important;
+  backdrop-filter: blur(var(--ag-glass-blur, 20px)) saturate(var(--ag-glass-sat, 175%)) !important;
+  -webkit-backdrop-filter: blur(var(--ag-glass-blur, 20px)) saturate(var(--ag-glass-sat, 175%)) !important;
+  border-right: 1px solid var(--ag-glass-rim-subtle, var(--border)) !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"] [data-testid="sidebar-split"] > div:first-child .bg-sidebar.h-full:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]):not(.browser-hole-ancestor) {
+  box-shadow: inset -1px 0 0 var(--ag-glass-inner-top, transparent) !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="conversation-list-sidebar"],
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="conversation-list-sidebar"] .bg-sidebar:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]):not(.browser-hole-ancestor) {
+  background: transparent !important;
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="sidebar-split"] > div:first-child .bg-background,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="sidebar-split"] > div:first-child .bg-card {
+  background: var(--ag-glass-pill-bg) !important;
+  border: 1px solid var(--ag-glass-rim-subtle, var(--border)) !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"] [data-testid="sidebar-split"] > div:first-child .bg-background,
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"] [data-testid="sidebar-split"] > div:first-child .bg-card {
+  box-shadow: inset 0 1px 0 var(--ag-glass-inner-top, transparent), 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="conversation-row-sidebar"][data-active="true"],
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="conversation-row-sidebar"][aria-current="page"],
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="conversation-row-sidebar"][data-selected="true"],
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="conversation-row-sidebar"].bg-onyx-selected {
+  background: var(--ag-glass-row-active-bg) !important;
+  box-shadow: inset 0 1px 0 var(--ag-glass-inner-top, transparent) !important;
+}
+
+/* 4. Right Aux Pane / Side Panel — Translucent Glass (respecting WCV browser hole) */
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] .agy-inset-shell [data-side-panel-body]:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]):not(.browser-hole-ancestor) {
+  background: var(--ag-glass-aux-bg) !important;
+  backdrop-filter: blur(var(--ag-glass-blur-md, 16px)) saturate(var(--ag-glass-sat, 175%)) !important;
+  -webkit-backdrop-filter: blur(var(--ag-glass-blur-md, 16px)) saturate(var(--ag-glass-sat, 175%)) !important;
+  border-color: var(--ag-glass-rim-subtle, var(--card-border)) !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] .agy-inset-shell [data-side-panel-strip] {
+  background: transparent !important;
+  border-bottom-color: var(--ag-glass-rim-subtle, var(--border)) !important;
+}
+
+/* 5. Single-Layer Glass Composer Dock (harmonized with Chuanban wax-seal border & tray) */
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="agent-input-box"] {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] #antigravity\.agentSidePanelInputBox,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [id="antigravity.agentSidePanelInputBox"],
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] .surface-composer,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] .surface-composer.bg-card-border {
+  background: var(--ag-glass-composer-bg) !important;
+  background-color: transparent !important;
+  backdrop-filter: blur(var(--ag-glass-blur, 22px)) saturate(var(--ag-glass-sat, 185%)) brightness(var(--ag-glass-bright, 1.03)) !important;
+  -webkit-backdrop-filter: blur(var(--ag-glass-blur, 22px)) saturate(var(--ag-glass-sat, 185%)) brightness(var(--ag-glass-bright, 1.03)) !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"] #antigravity\.agentSidePanelInputBox,
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"] [id="antigravity.agentSidePanelInputBox"],
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"] .surface-composer,
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"] .surface-composer.bg-card-border {
+  --ag-composer-bw: 1px;
+  border: 1px solid var(--ag-glass-rim, var(--ag-seal-chat-border, var(--card-border))) !important;
+  box-shadow: var(--ag-glass-shadow), inset 0 1.5px 1px var(--ag-glass-inner-top), inset 0 -1px 2px var(--ag-glass-inner-bot) !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"]:not([data-ag-wax-seal="off"]) #antigravity\.agentSidePanelInputBox:hover:not(:focus-within),
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"]:not([data-ag-wax-seal="off"]) [id="antigravity.agentSidePanelInputBox"]:hover:not(:focus-within),
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"]:not([data-ag-wax-seal="off"]) .surface-composer:hover:not(:focus-within),
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"]:not([data-ag-wax-seal="off"]) .surface-composer.bg-card-border:hover:not(:focus-within) {
+  border-color: color-mix(in srgb, var(--ag-seal-chat-hover-border, var(--primary)) 65%, var(--ag-glass-rim)) !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"]:not([data-ag-wax-seal="off"]) #antigravity\.agentSidePanelInputBox:focus-within,
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"]:not([data-ag-wax-seal="off"]) [id="antigravity.agentSidePanelInputBox"]:focus-within,
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"]:not([data-ag-wax-seal="off"]) .surface-composer:focus-within,
+html:not([data-ag-preset="native"])[data-ag-glass="liquid"]:not([data-ag-wax-seal="off"]) .surface-composer.bg-card-border:focus-within {
+  border: 1px solid color-mix(in srgb, var(--ag-seal-chat-focus-border, var(--primary)) 72%, var(--ag-glass-rim)) !important;
+  box-shadow: var(--ag-glass-shadow), var(--ag-seal-chat-focus-shadow, 0 0 0 2px color-mix(in srgb, var(--primary) 24%, transparent)), inset 0 1.5px 1px var(--ag-glass-inner-top) !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass="frosted"] #antigravity\.agentSidePanelInputBox,
+html:not([data-ag-preset="native"])[data-ag-glass="frosted"] [id="antigravity.agentSidePanelInputBox"],
+html:not([data-ag-preset="native"])[data-ag-glass="frosted"] .surface-composer,
+html:not([data-ag-preset="native"])[data-ag-glass="frosted"] .surface-composer.bg-card-border {
+  --ag-composer-bw: 1px;
+  border: 1px solid var(--ag-glass-rim, var(--card-border)) !important;
+  box-shadow: var(--ag-glass-shadow) !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass="frosted"]:not([data-ag-wax-seal="off"]) #antigravity\.agentSidePanelInputBox:focus-within,
+html:not([data-ag-preset="native"])[data-ag-glass="frosted"]:not([data-ag-wax-seal="off"]) [id="antigravity.agentSidePanelInputBox"]:focus-within,
+html:not([data-ag-preset="native"])[data-ag-glass="frosted"]:not([data-ag-wax-seal="off"]) .surface-composer:focus-within,
+html:not([data-ag-preset="native"])[data-ag-glass="frosted"]:not([data-ag-wax-seal="off"]) .surface-composer.bg-card-border:focus-within {
+  border: 1px solid var(--ag-seal-chat-focus-border, var(--primary)) !important;
+  box-shadow: var(--ag-glass-shadow), var(--ag-seal-chat-focus-shadow, 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent)) !important;
+}
+
+/* Inner composer card stays transparent so outer composer forms one crisp glass sheet */
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] body[data-agy-theme] .surface-composer > .surface-composer-card,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] body[data-agy-theme][data-newux-theme="onyx"] .surface-composer > .surface-composer-card,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] .surface-composer-card.bg-card,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [id="antigravity.agentSidePanelInputBox"] .surface-composer-card,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [id="antigravity.agentSidePanelInputBox"] > div.bg-card,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] body[data-agy-theme] .surface-composer:focus-within > .surface-composer-card,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] body[data-agy-theme][data-newux-theme="onyx"] .surface-composer:focus-within > .surface-composer-card,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] .surface-composer:focus-within > .surface-composer-card,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] .surface-composer-card:focus-within,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [id="antigravity.agentSidePanelInputBox"]:focus-within .surface-composer-card {
+  background: transparent !important;
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] #antigravity\.agentSidePanelInputBox > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:has(> .agy-floating-composer-shelf-wrap:not([data-open="true"]))):not(:empty):not([hidden])),
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [id="antigravity.agentSidePanelInputBox"] > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:has(> .agy-floating-composer-shelf-wrap:not([data-open="true"]))):not(:empty):not([hidden])),
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] .surface-composer > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:has(> .agy-floating-composer-shelf-wrap:not([data-open="true"]))):not(:empty):not([hidden])) {
+  background-color: color-mix(in srgb, var(--ag-composer-tray-bg, var(--sidebar)) 46%, transparent) !important;
+  border-bottom-color: var(--ag-glass-rim-subtle, var(--ag-composer-tray-divider, var(--border))) !important;
+}
+
+/* 6. User Message Bubble & Conversation Cards (Artifacts / Steps / Changed Files) */
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="user-message-bubble"],
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] .agy-user-bubble {
+  background: var(--ag-glass-bubble-bg) !important;
+  backdrop-filter: blur(var(--ag-glass-blur-md, 16px)) saturate(var(--ag-glass-sat, 175%)) !important;
+  -webkit-backdrop-filter: blur(var(--ag-glass-blur-md, 16px)) saturate(var(--ag-glass-sat, 175%)) !important;
+  border: 1px solid var(--ag-glass-rim, var(--card-border)) !important;
+  box-shadow: var(--ag-glass-soft-shadow), inset 0 1px 0 var(--ag-glass-inner-top), inset 0 -1px 1px var(--ag-glass-inner-bot) !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] .artifact-card,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="step-plan"],
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="changed-files-card"] > div,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="changed-files-card-header"] {
+  background: var(--ag-glass-card-bg) !important;
+  backdrop-filter: blur(var(--ag-glass-blur-sm, 12px)) saturate(var(--ag-glass-sat, 165%)) !important;
+  -webkit-backdrop-filter: blur(var(--ag-glass-blur-sm, 12px)) saturate(var(--ag-glass-sat, 165%)) !important;
+  border-color: var(--ag-glass-rim, var(--card-border)) !important;
+  box-shadow: var(--ag-glass-soft-shadow), inset 0 1px 0 var(--ag-glass-inner-top) !important;
+}
+
+/* 7. Popups, Menus, Dialogs, Command Palette & Context Menu */
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] .surface-glass,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] .agy-fastpick.surface-glass,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] .quick-input-widget.surface-glass,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [role="menu"],
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-slot="dropdown-menu-content"],
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-slot="select-content"],
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-slot="popover-content"],
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [data-testid="title-menu-bar"] .border-menu-border,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] #ag-custom-context-menu,
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] #ag-live-metrics-tooltip {
+  background: var(--ag-glass-popup-bg) !important;
+  backdrop-filter: blur(var(--ag-glass-blur-md, 18px)) saturate(var(--ag-glass-sat, 175%)) !important;
+  -webkit-backdrop-filter: blur(var(--ag-glass-blur-md, 18px)) saturate(var(--ag-glass-sat, 175%)) !important;
+  border-color: var(--ag-glass-rim, var(--card-border)) !important;
+  box-shadow: var(--ag-glass-shadow), inset 0 1px 0 var(--ag-glass-inner-top) !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-active="1"] [role="dialog"] {
+  background: var(--ag-glass-popup-bg) !important;
+  backdrop-filter: blur(var(--ag-glass-blur, 22px)) saturate(var(--ag-glass-sat, 175%)) !important;
+  -webkit-backdrop-filter: blur(var(--ag-glass-blur, 22px)) saturate(var(--ag-glass-sat, 175%)) !important;
+  border-color: var(--ag-glass-rim, var(--card-border)) !important;
+  box-shadow: var(--ag-glass-shadow), inset 0 1px 0 var(--ag-glass-inner-top) !important;
+}
+
+/* 8. Optional Reading Glass Backdrop for AI Replies + Strict Wide Markdown Table Containment */
+html:not([data-ag-preset="native"])[data-ag-glass-reading="1"][data-ag-glass-has-backdrop="1"] [data-testid="planner-response-text"],
+html:not([data-ag-preset="native"])[data-ag-glass-reading="1"][data-ag-glass-has-backdrop="1"] [data-testid="agent-response"] > div:has(> .prose, > .markdown-body) {
+  background: var(--ag-glass-reading-bg) !important;
+  backdrop-filter: blur(var(--ag-glass-blur-sm, 12px)) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(var(--ag-glass-blur-sm, 12px)) saturate(140%) !important;
+  border: 1px solid var(--ag-glass-rim-subtle, var(--card-border)) !important;
+  border-radius: 16px !important;
+  padding: 12px 16px !important;
+  box-shadow: var(--ag-glass-soft-shadow), inset 0 1px 0 var(--ag-glass-inner-top) !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  overflow-x: clip !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-reading="1"][data-ag-glass-has-backdrop="1"] [data-testid="planner-response-text"] pre {
+  background: var(--ag-glass-code-bg) !important;
+  border: 1px solid var(--ag-glass-rim-subtle, var(--border)) !important;
+  border-radius: 12px !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  box-sizing: border-box !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-reading="1"][data-ag-glass-has-backdrop="1"] .md-table-bleed [data-testid="planner-response-text"] .md-table-host,
+html:not([data-ag-preset="native"])[data-ag-glass-reading="1"][data-ag-glass-has-backdrop="1"] .md-table-bleed [data-testid="planner-response-text"] .md-table-host[data-width-mode],
+html:not([data-ag-preset="native"])[data-ag-glass-reading="1"][data-ag-glass-has-backdrop="1"] .md-table-bleed [data-testid="agent-response"] .md-table-host[data-width-mode],
+html:not([data-ag-preset="native"])[data-ag-glass-reading="1"][data-ag-glass-has-backdrop="1"] [data-testid="planner-response-text"] .md-table-host {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin-inline: 0 !important;
+  margin-inline-start: 0 !important;
+  transform: none !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-reading="1"][data-ag-glass-has-backdrop="1"] [data-testid="planner-response-text"] .md-table-scroll {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  box-sizing: border-box !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-reading="1"][data-ag-glass-has-backdrop="1"] [data-testid="planner-response-text"] img,
+html:not([data-ag-preset="native"])[data-ag-glass-reading="1"][data-ag-glass-has-backdrop="1"] [data-testid="planner-response-text"] svg,
+html:not([data-ag-preset="native"])[data-ag-glass-reading="1"][data-ag-glass-has-backdrop="1"] [data-testid="planner-response-text"] .katex-display,
+html:not([data-ag-preset="native"])[data-ag-glass-reading="1"][data-ag-glass-has-backdrop="1"] [data-testid="planner-response-text"] .md-math-display,
+html:not([data-ag-preset="native"])[data-ag-glass-reading="1"][data-ag-glass-has-backdrop="1"] [data-testid="planner-response-text"] blockquote {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* 9. PerfShield Window-Hidden Guard */
+html[data-ag-window-hidden="1"][data-ag-glass-active="1"] #ag-glass-backdrop-layer {
+  will-change: auto;
+}

@@ -4,22 +4,22 @@
  * composer clearance, flat botanical render hints, and Blink/GPU perfShield.
  * ============================================================================ */
 
-.surface-glass,
-.agy-fastpick.surface-glass,
-.quick-input-widget.surface-glass,
-.agy-user-bubble {
+html:not([data-ag-glass="liquid"]):not([data-ag-glass="frosted"]) .surface-glass,
+html:not([data-ag-glass="liquid"]):not([data-ag-glass="frosted"]) .agy-fastpick.surface-glass,
+html:not([data-ag-glass="liquid"]):not([data-ag-glass="frosted"]) .quick-input-widget.surface-glass,
+html:not([data-ag-glass="liquid"]):not([data-ag-glass="frosted"]) .agy-user-bubble {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-/* Flat botanical skins (`data-ag-flat-surface="true"` · Meadow & Forest Night): solid opaque popups */
-html[data-ag-flat-surface="true"] :is([role="menu"], [role="listbox"], [role="dialog"], [data-radix-popper-content-wrapper] > div, .agy-overlay, .surface-glass, [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"]) {
+/* Flat botanical skins (`data-ag-flat-surface="true"` · Meadow & Forest Night): solid opaque popups when glass is solid */
+html[data-ag-flat-surface="true"]:not([data-ag-glass="liquid"]):not([data-ag-glass="frosted"]) :is([role="menu"], [role="listbox"], [role="dialog"], [data-radix-popper-content-wrapper] > div, .agy-overlay, .surface-glass, [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"]) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   background-image: none !important;
 }
 
-html[data-ag-flat-surface="true"] :is([role="menu"], [data-select-popup], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"], [data-mention-menu]:where([role="listbox"]), [data-chat-mention-menu]:where([role="listbox"])) {
+html[data-ag-flat-surface="true"]:not([data-ag-glass="liquid"]):not([data-ag-glass="frosted"]) :is([role="menu"], [data-select-popup], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"], [data-mention-menu]:where([role="listbox"]), [data-chat-mention-menu]:where([role="listbox"])) {
   background-color: var(--card) !important;
   border: 1px solid var(--card-border) !important;
 }

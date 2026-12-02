@@ -128,7 +128,15 @@
       if (!window.__ag_pending_persist_map) {
         window.__ag_pending_persist_map = {};
       }
-      window.__ag_pending_persist_map[kind] = val;
+      if (kind === 'glassConfig' && val && typeof val === 'object') {
+        window.__ag_pending_persist_map.glassConfig = Object.assign(
+          {},
+          window.__ag_pending_persist_map.glassConfig || {},
+          val
+        );
+      } else {
+        window.__ag_pending_persist_map[kind] = val;
+      }
       if (window.__ag_persist_preset_timer) {
         clearTimeout(window.__ag_persist_preset_timer);
       }
@@ -149,6 +157,11 @@
         if (map.uiLang !== undefined && typeof window.__agSetUiLang === 'function') {
           try {
             window.__agSetUiLang(map.uiLang);
+          } catch (e) {}
+        }
+        if (map.glassConfig !== undefined && typeof window.__agSetGlassConfig === 'function') {
+          try {
+            window.__agSetGlassConfig(JSON.stringify(map.glassConfig));
           } catch (e) {}
         }
       }, 120);
@@ -224,6 +237,99 @@
         schedulePresetPersist('light', normalized);
       }
     }
+
+    function setRuntimeGlassConfig(patch, persist = true) {
+      if (!patch || typeof patch !== 'object') return;
+      const persistPatch = {};
+      if (patch.glassStyle !== undefined) {
+        const normStyle = normalizeGlassStyle(patch.glassStyle);
+        window.__ag_runtime_glass_style = normStyle;
+        persistPatch.glassStyle = normStyle;
+        try {
+          Storage.prototype.setItem.call(localStorage, 'ag-glass-style', normStyle);
+        } catch (e) {}
+      }
+      if (patch.glassBackdrop !== undefined) {
+        const normBd = normalizeGlassBackdrop(patch.glassBackdrop);
+        window.__ag_runtime_glass_backdrop = normBd;
+        persistPatch.glassBackdrop = normBd;
+        try {
+          Storage.prototype.setItem.call(localStorage, 'ag-glass-backdrop', normBd);
+        } catch (e) {}
+      }
+      if (typeof patch.glassReadingSurface === 'boolean') {
+        window.__ag_runtime_glass_reading = patch.glassReadingSurface;
+        persistPatch.glassReadingSurface = patch.glassReadingSurface;
+        try {
+          Storage.prototype.setItem.call(localStorage, 'ag-glass-reading', patch.glassReadingSurface ? '1' : '0');
+        } catch (e) {}
+      }
+      if (typeof patch.glassStrength === 'number' && Number.isFinite(patch.glassStrength)) {
+        const normStr = normalizeGlassStrength(patch.glassStrength);
+        window.__ag_runtime_glass_strength = normStr;
+        persistPatch.glassStrength = normStr;
+      }
+      if (patch.clearWallpaper === true) {
+        window.__ag_glass_wallpaper_data_uri = '';
+        window.__ag_glass_wallpaper_name = '';
+        persistPatch.clearWallpaper = true;
+      }
+      syncChuanbanPreset();
+      if (typeof window.__ag_sync_warm_night_btn_fn === 'function') {
+        window.__ag_sync_warm_night_btn_fn();
+      }
+      if (persist && Object.keys(persistPatch).length > 0) {
+        schedulePresetPersist('glassConfig', persistPatch);
+      }
+    }
+
+    function pickCustomGlassWallpaper() {
+      try {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml';
+        input.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;pointer-events:none;';
+        input.addEventListener('change', () => {
+          const file = input.files && input.files[0];
+          input.remove();
+          if (!file) return;
+          if (file.size > 10 * 1024 * 1024) {
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            const dataUri = typeof reader.result === 'string' ? reader.result : '';
+            if (!dataUri || !/^data:image\/(?:png|jpeg|jpg|webp|gif|svg\+xml);base64,/i.test(dataUri)) return;
+            const fileName = String(file.name || 'wallpaper.png').slice(0, 120);
+            window.__ag_glass_wallpaper_data_uri = dataUri;
+            window.__ag_glass_wallpaper_name = fileName;
+            window.__ag_runtime_glass_backdrop = 'custom';
+            try {
+              Storage.prototype.setItem.call(localStorage, 'ag-glass-backdrop', 'custom');
+            } catch (e) {}
+            syncChuanbanPreset();
+            if (typeof window.__ag_sync_warm_night_btn_fn === 'function') {
+              window.__ag_sync_warm_night_btn_fn();
+            }
+            if (typeof window.__agSetGlassWallpaper === 'function') {
+              try {
+                window.__agSetGlassWallpaper(JSON.stringify({ name: fileName, dataUri }));
+              } catch (e) {}
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+        document.body.appendChild(input);
+        input.click();
+      } catch (e) {}
+    }
+
+    window.__ag_set_glass_style_fn = (nextStyle, persist = true) =>
+      setRuntimeGlassConfig({ glassStyle: nextStyle }, persist);
+    window.__ag_set_glass_backdrop_fn = (nextBackdrop, persist = true) =>
+      setRuntimeGlassConfig({ glassBackdrop: nextBackdrop }, persist);
+    window.__ag_set_glass_reading_fn = (nextReading, persist = true) =>
+      setRuntimeGlassConfig({ glassReadingSurface: !!nextReading }, persist);
 
     // Antigravity 官方流线 A 形标志、仿 Claude 近似放射性星芒与 MO 徽标路径
     const AGY_BRAND_GLYPH_PATH =
@@ -533,6 +639,121 @@
           }
           if (sw.getAttribute('aria-label') !== uiStr.followSystemLabel) {
             sw.setAttribute('aria-label', uiStr.followSystemLabel);
+          }
+        }
+      }
+
+      const activeGlassStyle = normalizeGlassStyle(
+        window.__ag_runtime_glass_style || document.documentElement.getAttribute('data-ag-glass') || DEFAULT_GLASS_STYLE
+      );
+      const activeGlassBackdrop = normalizeGlassBackdrop(
+        window.__ag_runtime_glass_backdrop ||
+          document.documentElement.getAttribute('data-ag-glass-backdrop') ||
+          DEFAULT_GLASS_BACKDROP
+      );
+      const activeGlassReading =
+        typeof window.__ag_runtime_glass_reading === 'boolean'
+          ? window.__ag_runtime_glass_reading
+          : DEFAULT_GLASS_READING;
+      const curWpUri =
+        typeof window.__ag_glass_wallpaper_data_uri === 'string'
+          ? window.__ag_glass_wallpaper_data_uri
+          : BOOT_GLASS_WALLPAPER_DATA_URI;
+      const hasCustomWp = Boolean(curWpUri);
+      const customWpName = String(
+        typeof window.__ag_glass_wallpaper_name === 'string'
+          ? window.__ag_glass_wallpaper_name
+          : BOOT_GLASS_WALLPAPER_NAME || ''
+      ).trim();
+      const hideGlassSubRows = isNativePreset || activeGlassStyle === 'solid';
+
+      const glassStyleRows = document.querySelectorAll('[data-ag-glass-style-row="1"]');
+      for (let i = 0; i < glassStyleRows.length; i++) {
+        const row = glassStyleRows[i];
+        const lbl = row.querySelector('[data-ag-glass-style-label="1"]');
+        if (lbl && lbl.textContent !== uiStr.glassStyleLabel) lbl.textContent = uiStr.glassStyleLabel;
+        const desc = row.querySelector('[data-ag-glass-style-desc="1"]');
+        const wantDesc = uiStr.glassStyleDescs[activeGlassStyle] || uiStr.glassStyleDescs.liquid;
+        if (desc && desc.textContent !== wantDesc) desc.textContent = wantDesc;
+        const gGroup = row.querySelector('[data-ag-glass-toggle-group="1"]');
+        if (gGroup) {
+          if (gGroup.getAttribute('data-ag-active-glass') !== activeGlassStyle) {
+            gGroup.setAttribute('data-ag-active-glass', activeGlassStyle);
+          }
+          for (const slot of ['solid', 'frosted', 'liquid']) {
+            const btn = gGroup.querySelector(`button[data-ag-glass-btn="${slot}"]`);
+            if (!btn) continue;
+            const wantText = uiStr.glassStyleButtons[slot];
+            const wantTip = uiStr.glassStyleTooltips[slot];
+            if (btn.textContent !== wantText) btn.textContent = wantText;
+            if (btn.getAttribute('aria-label') !== wantTip) btn.setAttribute('aria-label', wantTip);
+            if (btn.getAttribute('aria-pressed') !== String(activeGlassStyle === slot)) {
+              btn.setAttribute('aria-pressed', String(activeGlassStyle === slot));
+            }
+          }
+        }
+      }
+
+      const glassBdRows = document.querySelectorAll('[data-ag-glass-backdrop-row="1"]');
+      for (let i = 0; i < glassBdRows.length; i++) {
+        const row = glassBdRows[i];
+        row.hidden = hideGlassSubRows;
+        const lbl = row.querySelector('[data-ag-glass-backdrop-label="1"]');
+        if (lbl && lbl.textContent !== uiStr.glassBackdropLabel) lbl.textContent = uiStr.glassBackdropLabel;
+        const desc = row.querySelector('[data-ag-glass-backdrop-desc="1"]');
+        let wantBdDesc = uiStr.glassBackdropDescs[activeGlassBackdrop] || uiStr.glassBackdropDescs.auto;
+        if (activeGlassBackdrop === 'custom') {
+          wantBdDesc = hasCustomWp
+            ? customWpName
+              ? `${uiStr.glassBackdropDescs.custom} · ${customWpName}`
+              : uiStr.glassBackdropDescs.custom
+            : uiStr.glassBackdropDescs.customEmpty;
+        }
+        if (desc && desc.textContent !== wantBdDesc) desc.textContent = wantBdDesc;
+        const bdGroup = row.querySelector('[data-ag-glass-backdrop-group="1"]');
+        if (bdGroup) {
+          if (bdGroup.getAttribute('data-ag-active-backdrop') !== activeGlassBackdrop) {
+            bdGroup.setAttribute('data-ag-active-backdrop', activeGlassBackdrop);
+          }
+          for (const slot of ['auto', 'prism', 'ocean', 'custom', 'none']) {
+            const btn = bdGroup.querySelector(`button[data-ag-glass-bd-btn="${slot}"]`);
+            if (!btn) continue;
+            const wantText = uiStr.glassBackdropButtons[slot];
+            const wantTip = uiStr.glassBackdropTooltips[slot];
+            if (btn.textContent !== wantText) btn.textContent = wantText;
+            if (btn.getAttribute('aria-label') !== wantTip) btn.setAttribute('aria-label', wantTip);
+            if (btn.getAttribute('aria-pressed') !== String(activeGlassBackdrop === slot)) {
+              btn.setAttribute('aria-pressed', String(activeGlassBackdrop === slot));
+            }
+          }
+        }
+        const clearBtn = row.querySelector('button[data-ag-glass-wp-clear="1"]');
+        if (clearBtn) {
+          clearBtn.hidden = !hasCustomWp;
+          if (clearBtn.textContent !== uiStr.glassWallpaperClearBtn) {
+            clearBtn.textContent = uiStr.glassWallpaperClearBtn;
+          }
+          if (clearBtn.getAttribute('aria-label') !== uiStr.glassWallpaperClearTooltip) {
+            clearBtn.setAttribute('aria-label', uiStr.glassWallpaperClearTooltip);
+          }
+        }
+      }
+
+      const glassReadingRows = document.querySelectorAll('[data-ag-glass-reading-row="1"]');
+      for (let i = 0; i < glassReadingRows.length; i++) {
+        const row = glassReadingRows[i];
+        row.hidden = hideGlassSubRows || activeGlassBackdrop === 'none';
+        const lbl = row.querySelector('[data-ag-glass-reading-label="1"]');
+        if (lbl && lbl.textContent !== uiStr.glassReadingLabel) lbl.textContent = uiStr.glassReadingLabel;
+        const desc = row.querySelector('[data-ag-glass-reading-desc="1"]');
+        if (desc && desc.textContent !== uiStr.glassReadingDesc) desc.textContent = uiStr.glassReadingDesc;
+        const sw = row.querySelector('[data-ag-glass-reading-switch="1"]');
+        if (sw) {
+          if (sw.getAttribute('aria-checked') !== String(activeGlassReading)) {
+            sw.setAttribute('aria-checked', String(activeGlassReading));
+          }
+          if (sw.getAttribute('aria-label') !== uiStr.glassReadingLabel) {
+            sw.setAttribute('aria-label', uiStr.glassReadingLabel);
           }
         }
       }
@@ -1109,12 +1330,243 @@
         sysFollowRow.appendChild(leftCol);
         sysFollowRow.appendChild(rightCol);
         const sysFollowAnchor = card.querySelector(
-          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"]'
+          '[data-ag-glass-style-row="1"], [data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"]'
         );
         if (sysFollowAnchor && sysFollowAnchor.parentElement === card) {
           card.insertBefore(sysFollowRow, sysFollowAnchor);
         } else {
           card.appendChild(sysFollowRow);
+        }
+      }
+
+      // 外观卡片独立「表面材质」「玻璃底景」「阅读玻璃底板」三行控制（紧接跟随系统下方）
+      if (card && !card.querySelector('[data-ag-glass-style-row="1"]')) {
+        const uiStr = getSelfUiStrings();
+        const curGlass = normalizeGlassStyle(window.__ag_runtime_glass_style || DEFAULT_GLASS_STYLE);
+        const curBackdrop = normalizeGlassBackdrop(window.__ag_runtime_glass_backdrop || DEFAULT_GLASS_BACKDROP);
+        const curReading =
+          typeof window.__ag_runtime_glass_reading === 'boolean'
+            ? window.__ag_runtime_glass_reading
+            : DEFAULT_GLASS_READING;
+        const baseRowCls =
+          themeRow.className || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
+
+        // Row 1: 表面材质（实色 / 磨砂 / 液态）
+        const styleRow = document.createElement('div');
+        styleRow.setAttribute('data-ag-glass-style-row', '1');
+        styleRow.className = baseRowCls;
+        const sLeft = document.createElement('div');
+        sLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const sLblWrap = document.createElement('div');
+        sLblWrap.className = 'flex items-center gap-1.5';
+        const sLbl = document.createElement('span');
+        sLbl.setAttribute('data-ag-glass-style-label', '1');
+        sLbl.textContent = uiStr.glassStyleLabel;
+        sLblWrap.appendChild(sLbl);
+        const sDesc = document.createElement('span');
+        sDesc.setAttribute('data-ag-glass-style-desc', '1');
+        sDesc.textContent = uiStr.glassStyleDescs[curGlass] || uiStr.glassStyleDescs.liquid;
+        sLeft.appendChild(sLblWrap);
+        sLeft.appendChild(sDesc);
+
+        const sRight = document.createElement('div');
+        sRight.className = 'shrink-0';
+        const gGroup = document.createElement('div');
+        gGroup.setAttribute('data-orientation', 'horizontal');
+        gGroup.setAttribute('aria-orientation', 'horizontal');
+        gGroup.setAttribute('role', 'group');
+        gGroup.setAttribute('data-slot', 'toggle-group');
+        gGroup.setAttribute('data-ag-theme-toggle-group', '0');
+        gGroup.setAttribute('data-ag-glass-toggle-group', '1');
+        gGroup.setAttribute('data-ag-active-glass', curGlass);
+        gGroup.className = group.className;
+
+        for (const slot of ['solid', 'frosted', 'liquid']) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute('data-ag-glass-btn', slot);
+          b.setAttribute('aria-label', uiStr.glassStyleTooltips[slot]);
+          b.setAttribute('aria-pressed', String(curGlass === slot));
+          b.className = lightBtn.className;
+          b.textContent = uiStr.glassStyleButtons[slot];
+          b.addEventListener('mouseenter', () => {
+            scheduleThemeBtnTooltip(b, getSelfUiStrings().glassStyleTooltips[slot], false);
+          });
+          b.addEventListener('mouseleave', hideThemeBtnTooltip);
+          b.addEventListener('focus', () => {
+            scheduleThemeBtnTooltip(b, getSelfUiStrings().glassStyleTooltips[slot], false);
+          });
+          b.addEventListener('blur', hideThemeBtnTooltip);
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            hideThemeBtnTooltip(false);
+            setRuntimeGlassConfig({ glassStyle: slot }, true);
+          });
+          gGroup.appendChild(b);
+        }
+        sRight.appendChild(gGroup);
+        styleRow.appendChild(sLeft);
+        styleRow.appendChild(sRight);
+
+        // Row 2: 玻璃底景（柔光 / 琉璃 / 极光 / 壁纸 / 无 + 清除壁纸按钮）
+        const bdRow = document.createElement('div');
+        bdRow.setAttribute('data-ag-glass-backdrop-row', '1');
+        bdRow.className = baseRowCls;
+        const bLeft = document.createElement('div');
+        bLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const bLblWrap = document.createElement('div');
+        bLblWrap.className = 'flex items-center gap-1.5';
+        const bLbl = document.createElement('span');
+        bLbl.setAttribute('data-ag-glass-backdrop-label', '1');
+        bLbl.textContent = uiStr.glassBackdropLabel;
+        bLblWrap.appendChild(bLbl);
+        const bDesc = document.createElement('span');
+        bDesc.setAttribute('data-ag-glass-backdrop-desc', '1');
+        bDesc.textContent = uiStr.glassBackdropDescs[curBackdrop] || uiStr.glassBackdropDescs.auto;
+        bLeft.appendChild(bLblWrap);
+        bLeft.appendChild(bDesc);
+
+        const bRight = document.createElement('div');
+        bRight.className = 'shrink-0 ag-glass-bd-controls';
+        const bdGroup = document.createElement('div');
+        bdGroup.setAttribute('data-orientation', 'horizontal');
+        bdGroup.setAttribute('aria-orientation', 'horizontal');
+        bdGroup.setAttribute('role', 'group');
+        bdGroup.setAttribute('data-slot', 'toggle-group');
+        bdGroup.setAttribute('data-ag-theme-toggle-group', '0');
+        bdGroup.setAttribute('data-ag-glass-backdrop-group', '1');
+        bdGroup.setAttribute('data-ag-active-backdrop', curBackdrop);
+        bdGroup.className = group.className;
+
+        for (const slot of ['auto', 'prism', 'ocean', 'custom', 'none']) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute('data-ag-glass-bd-btn', slot);
+          b.setAttribute('aria-label', uiStr.glassBackdropTooltips[slot]);
+          b.setAttribute('aria-pressed', String(curBackdrop === slot));
+          b.className = lightBtn.className;
+          b.textContent = uiStr.glassBackdropButtons[slot];
+          b.addEventListener('mouseenter', () => {
+            scheduleThemeBtnTooltip(b, getSelfUiStrings().glassBackdropTooltips[slot], false);
+          });
+          b.addEventListener('mouseleave', hideThemeBtnTooltip);
+          b.addEventListener('focus', () => {
+            scheduleThemeBtnTooltip(b, getSelfUiStrings().glassBackdropTooltips[slot], false);
+          });
+          b.addEventListener('blur', hideThemeBtnTooltip);
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            hideThemeBtnTooltip(false);
+            if (slot === 'custom') {
+              const liveWpUri =
+                typeof window.__ag_glass_wallpaper_data_uri === 'string'
+                  ? window.__ag_glass_wallpaper_data_uri
+                  : BOOT_GLASS_WALLPAPER_DATA_URI;
+              const hasWpNow = Boolean(liveWpUri);
+              if (hasWpNow && normalizeGlassBackdrop(window.__ag_runtime_glass_backdrop || DEFAULT_GLASS_BACKDROP) !== 'custom') {
+                setRuntimeGlassConfig({ glassBackdrop: 'custom' }, true);
+              } else {
+                pickCustomGlassWallpaper();
+              }
+            } else {
+              setRuntimeGlassConfig({ glassBackdrop: slot }, true);
+            }
+          });
+          bdGroup.appendChild(b);
+        }
+
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'ag-glass-wp-clear-btn';
+        clearBtn.setAttribute('data-ag-glass-wp-clear', '1');
+        clearBtn.textContent = uiStr.glassWallpaperClearBtn;
+        clearBtn.setAttribute('aria-label', uiStr.glassWallpaperClearTooltip);
+        const initWpUri =
+          typeof window.__ag_glass_wallpaper_data_uri === 'string'
+            ? window.__ag_glass_wallpaper_data_uri
+            : BOOT_GLASS_WALLPAPER_DATA_URI;
+        clearBtn.hidden = !Boolean(initWpUri);
+        clearBtn.addEventListener('mouseenter', () => {
+          scheduleThemeBtnTooltip(clearBtn, getSelfUiStrings().glassWallpaperClearTooltip, false);
+        });
+        clearBtn.addEventListener('mouseleave', hideThemeBtnTooltip);
+        clearBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          hideThemeBtnTooltip(false);
+          setRuntimeGlassConfig({ glassBackdrop: 'auto', clearWallpaper: true }, true);
+        });
+
+        bRight.appendChild(bdGroup);
+        bRight.appendChild(clearBtn);
+        bdRow.appendChild(bLeft);
+        bdRow.appendChild(bRight);
+
+        // Row 3: 阅读玻璃底板开关
+        const readRow = document.createElement('div');
+        readRow.setAttribute('data-ag-glass-reading-row', '1');
+        readRow.className = baseRowCls;
+        const rLeft = document.createElement('div');
+        rLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const rLblWrap = document.createElement('div');
+        rLblWrap.className = 'flex items-center gap-1.5';
+        const rLbl = document.createElement('span');
+        rLbl.setAttribute('data-ag-glass-reading-label', '1');
+        rLbl.textContent = uiStr.glassReadingLabel;
+        rLblWrap.appendChild(rLbl);
+        const rDesc = document.createElement('span');
+        rDesc.setAttribute('data-ag-glass-reading-desc', '1');
+        rDesc.textContent = uiStr.glassReadingDesc;
+        rLeft.appendChild(rLblWrap);
+        rLeft.appendChild(rDesc);
+
+        const rRight = document.createElement('div');
+        rRight.className = 'shrink-0 flex items-center';
+        const rSw = document.createElement('button');
+        rSw.type = 'button';
+        rSw.setAttribute('role', 'switch');
+        rSw.setAttribute('data-ag-glass-reading-switch', '1');
+        rSw.setAttribute('aria-checked', String(curReading));
+        rSw.setAttribute('aria-label', uiStr.glassReadingLabel);
+        const rThumb = document.createElement('span');
+        rThumb.className = 'ag-sys-follow-thumb';
+        rThumb.setAttribute('aria-hidden', 'true');
+        rSw.appendChild(rThumb);
+        rSw.addEventListener('mouseenter', () => {
+          scheduleThemeBtnTooltip(rSw, getSelfUiStrings().glassReadingTooltip, false);
+        });
+        rSw.addEventListener('mouseleave', hideThemeBtnTooltip);
+        rSw.addEventListener('focus', () => {
+          scheduleThemeBtnTooltip(rSw, getSelfUiStrings().glassReadingTooltip, false);
+        });
+        rSw.addEventListener('blur', hideThemeBtnTooltip);
+        rSw.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          hideThemeBtnTooltip(false);
+          const curVal =
+            typeof window.__ag_runtime_glass_reading === 'boolean'
+              ? window.__ag_runtime_glass_reading
+              : DEFAULT_GLASS_READING;
+          setRuntimeGlassConfig({ glassReadingSurface: !curVal }, true);
+        });
+        rRight.appendChild(rSw);
+        readRow.appendChild(rLeft);
+        readRow.appendChild(rRight);
+
+        const glassAnchor = card.querySelector(
+          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"]'
+        );
+        if (glassAnchor && glassAnchor.parentElement === card) {
+          card.insertBefore(styleRow, glassAnchor);
+          card.insertBefore(bdRow, glassAnchor);
+          card.insertBefore(readRow, glassAnchor);
+        } else {
+          card.appendChild(styleRow);
+          card.appendChild(bdRow);
+          card.appendChild(readRow);
         }
       }
 
@@ -1681,7 +2133,7 @@
         } catch (e) {}
       }
       const APPEARANCE_SKIP_SELECTOR =
-        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
+        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-glass-style-row="1"], [data-ag-glass-backdrop-row="1"], [data-ag-glass-reading-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
       const scheduleAppearanceGroupScan = () => {
         if (document.hidden || typeof requestAnimationFrame !== 'function') {
           if (!window.__ag_appearance_scan_timer) {

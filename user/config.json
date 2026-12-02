@@ -3,6 +3,11 @@
   "channel": "auto",
   "preset": "morandi",
   "darkPreset": "onyx",
+  "glassStyle": "liquid",
+  "glassBackdrop": "auto",
+  "glassReadingSurface": true,
+  "glassStrength": 0.78,
+  "glassWallpaper": "",
   "installedLocale": "zh-CN",
   "contextLimit": 256000,
   "modules": {

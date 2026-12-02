@@ -100,6 +100,43 @@
     } catch (e) {}
   }
 
+  const hasPendingGlassPersist =
+    !!window.__ag_persist_preset_timer ||
+    !!(window.__ag_pending_persist_map && window.__ag_pending_persist_map.glassConfig !== undefined);
+  const effectiveBootGlassStyle = normalizeGlassStyle(
+    IS_SWARM_PLUGIN_FRAME && window.__ag_host_glass_style ? window.__ag_host_glass_style : DEFAULT_GLASS_STYLE
+  );
+  const effectiveBootGlassBackdrop = normalizeGlassBackdrop(
+    IS_SWARM_PLUGIN_FRAME && window.__ag_host_glass_backdrop ? window.__ag_host_glass_backdrop : DEFAULT_GLASS_BACKDROP
+  );
+  const effectiveBootGlassReading =
+    IS_SWARM_PLUGIN_FRAME && typeof window.__ag_host_glass_reading === 'boolean'
+      ? window.__ag_host_glass_reading
+      : DEFAULT_GLASS_READING;
+  const effectiveBootGlassStrength = normalizeGlassStrength(
+    IS_SWARM_PLUGIN_FRAME && typeof window.__ag_host_glass_strength === 'number'
+      ? window.__ag_host_glass_strength
+      : DEFAULT_GLASS_STRENGTH
+  );
+  const bootGlassSig = `${effectiveBootGlassStyle}|${effectiveBootGlassBackdrop}|${effectiveBootGlassReading ? 1 : 0}|${effectiveBootGlassStrength}`;
+  if (!hasPendingGlassPersist && window.__ag_last_boot_glass_sig !== bootGlassSig) {
+    window.__ag_last_boot_glass_sig = bootGlassSig;
+    window.__ag_runtime_glass_style = effectiveBootGlassStyle;
+    window.__ag_runtime_glass_backdrop = effectiveBootGlassBackdrop;
+    window.__ag_runtime_glass_reading = effectiveBootGlassReading;
+    window.__ag_runtime_glass_strength = effectiveBootGlassStrength;
+    try {
+      Storage.prototype.setItem.call(localStorage, 'ag-glass-style', effectiveBootGlassStyle);
+      Storage.prototype.setItem.call(localStorage, 'ag-glass-backdrop', effectiveBootGlassBackdrop);
+      Storage.prototype.setItem.call(localStorage, 'ag-glass-reading', effectiveBootGlassReading ? '1' : '0');
+    } catch (e) {}
+  }
+  if (!hasPendingGlassPersist && window.__ag_last_boot_glass_wp_sig !== `${BOOT_GLASS_WALLPAPER_NAME}:${BOOT_GLASS_WALLPAPER_DATA_URI.length}`) {
+    window.__ag_last_boot_glass_wp_sig = `${BOOT_GLASS_WALLPAPER_NAME}:${BOOT_GLASS_WALLPAPER_DATA_URI.length}`;
+    window.__ag_glass_wallpaper_data_uri = BOOT_GLASS_WALLPAPER_DATA_URI;
+    window.__ag_glass_wallpaper_name = BOOT_GLASS_WALLPAPER_NAME;
+  }
+
   let lastSyncedHostMode = null;
   const darkColorSchemeMql =
     typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -310,20 +347,56 @@
         document.documentElement.setAttribute('data-ag-theme-mode', targetMode);
       }
 
-      // v6.2.0 Core Injection: Atomically apply SSoT 18-seed + 18-syntax tokens & wallpaper
+      // v6.2.0 Core Injection: Atomically apply SSoT 18-seed + 18-syntax tokens, glass tokens & backdrop
+      const activeGlassStyle = normalizeGlassStyle(
+        (IS_SWARM_PLUGIN_FRAME && window.__ag_host_glass_style) ||
+          window.__ag_runtime_glass_style ||
+          DEFAULT_GLASS_STYLE
+      );
+      const activeGlassBackdrop = normalizeGlassBackdrop(
+        (IS_SWARM_PLUGIN_FRAME && window.__ag_host_glass_backdrop) ||
+          window.__ag_runtime_glass_backdrop ||
+          DEFAULT_GLASS_BACKDROP
+      );
+      const activeGlassReading =
+        typeof (IS_SWARM_PLUGIN_FRAME && typeof window.__ag_host_glass_reading === 'boolean'
+          ? window.__ag_host_glass_reading
+          : window.__ag_runtime_glass_reading) === 'boolean'
+          ? IS_SWARM_PLUGIN_FRAME && typeof window.__ag_host_glass_reading === 'boolean'
+            ? window.__ag_host_glass_reading
+            : window.__ag_runtime_glass_reading
+          : DEFAULT_GLASS_READING;
+      const activeGlassStrength = normalizeGlassStrength(
+        (IS_SWARM_PLUGIN_FRAME && typeof window.__ag_host_glass_strength === 'number'
+          ? window.__ag_host_glass_strength
+          : window.__ag_runtime_glass_strength) ?? DEFAULT_GLASS_STRENGTH
+      );
+      const activeGlassWallpaperUri =
+        typeof window.__ag_glass_wallpaper_data_uri === 'string'
+          ? window.__ag_glass_wallpaper_data_uri
+          : BOOT_GLASS_WALLPAPER_DATA_URI;
+
+      const prevGlassAttr = document.documentElement.getAttribute('data-ag-glass');
+      const prevGlassBdAttr = document.documentElement.getAttribute('data-ag-glass-backdrop');
       applyChuanbanThemeBridge({
         isNative: targetPreset === PRESETS.NATIVE,
         isDark,
         lightPreset: targetPreset,
-        darkPreset: targetDarkPreset
+        darkPreset: targetDarkPreset,
+        glassStyle: activeGlassStyle,
+        glassBackdrop: activeGlassBackdrop,
+        glassReadingSurface: activeGlassReading,
+        glassStrength: activeGlassStrength,
+        customWallpaperDataUri: activeGlassWallpaperUri
       });
+      const glassChanged = prevGlassAttr !== activeGlassStyle || prevGlassBdAttr !== activeGlassBackdrop;
 
       syncThemeStyleSheetEnabled(targetPreset === PRESETS.NATIVE);
       window.__ag_resolved_theme_mode = targetMode;
       dedupFallbackGoogleFontsLink();
 
       if (IS_SWARM_PLUGIN_FRAME && document.documentElement) {
-        const swarmThemeSig = `${targetMode}|${targetPreset}|${targetDarkPreset}`;
+        const swarmThemeSig = `${targetMode}|${targetPreset}|${targetDarkPreset}|${activeGlassStyle}`;
         if (window.__ag_last_swarm_theme_sig !== swarmThemeSig) {
           window.__ag_last_swarm_theme_sig = swarmThemeSig;
           const nextRev = (window.__ag_swarm_theme_rev || 0) + 1;
@@ -341,8 +414,8 @@
       }
 
       const bodyStateFlag = bodyEl ? (bodyEl.hasAttribute('data-agy-theme') || bodyEl.hasAttribute('data-newux-theme') ? 2 : 1) : 0;
-      const surfaceForce = darkPresetChanged || lightPresetChanged;
-      const surfaceSyncKey = `${targetMode}|${targetPreset}|${targetDarkPreset}|${bodyStateFlag}|${window.__ag_style_rev || 0}`;
+      const surfaceForce = darkPresetChanged || lightPresetChanged || glassChanged;
+      const surfaceSyncKey = `${targetMode}|${targetPreset}|${targetDarkPreset}|${activeGlassStyle}|${activeGlassBackdrop}|${bodyStateFlag}|${window.__ag_style_rev || 0}`;
       if (surfaceForce || window.__ag_last_surface_sync_key !== surfaceSyncKey) {
         if (bodyEl) {
           window.__ag_last_surface_sync_key = surfaceSyncKey;
@@ -428,6 +501,53 @@
     try {
       Storage.prototype.setItem.call(localStorage, 'theme-color-flavor', window.__ag_runtime_light_preset);
     } catch (e) {}
+    if (typeof window.__ag_sync_preset_fn === 'function') {
+      window.__ag_sync_preset_fn();
+    }
+  };
+  window.__ag_set_host_glass_config = (patch) => {
+    if (!patch || typeof patch !== 'object') return;
+    if (
+      !IS_SWARM_PLUGIN_FRAME &&
+      window.__ag_pending_persist_map &&
+      window.__ag_pending_persist_map.glassConfig !== undefined
+    ) {
+      return;
+    }
+    if (patch.glassStyle !== undefined) {
+      const normStyle = normalizeGlassStyle(patch.glassStyle);
+      window.__ag_runtime_glass_style = normStyle;
+      if (IS_SWARM_PLUGIN_FRAME) window.__ag_host_glass_style = normStyle;
+      try {
+        Storage.prototype.setItem.call(localStorage, 'ag-glass-style', normStyle);
+      } catch (e) {}
+    }
+    if (patch.glassBackdrop !== undefined) {
+      const normBd = normalizeGlassBackdrop(patch.glassBackdrop);
+      window.__ag_runtime_glass_backdrop = normBd;
+      if (IS_SWARM_PLUGIN_FRAME) window.__ag_host_glass_backdrop = normBd;
+      try {
+        Storage.prototype.setItem.call(localStorage, 'ag-glass-backdrop', normBd);
+      } catch (e) {}
+    }
+    if (typeof patch.glassReadingSurface === 'boolean') {
+      window.__ag_runtime_glass_reading = patch.glassReadingSurface;
+      if (IS_SWARM_PLUGIN_FRAME) window.__ag_host_glass_reading = patch.glassReadingSurface;
+      try {
+        Storage.prototype.setItem.call(localStorage, 'ag-glass-reading', patch.glassReadingSurface ? '1' : '0');
+      } catch (e) {}
+    }
+    if (typeof patch.glassStrength === 'number' && Number.isFinite(patch.glassStrength)) {
+      const normStr = normalizeGlassStrength(patch.glassStrength);
+      window.__ag_runtime_glass_strength = normStr;
+      if (IS_SWARM_PLUGIN_FRAME) window.__ag_host_glass_strength = normStr;
+    }
+    if (typeof patch.glassWallpaperDataUri === 'string') {
+      window.__ag_glass_wallpaper_data_uri = patch.glassWallpaperDataUri;
+    }
+    if (typeof patch.glassWallpaperName === 'string') {
+      window.__ag_glass_wallpaper_name = patch.glassWallpaperName;
+    }
     if (typeof window.__ag_sync_preset_fn === 'function') {
       window.__ag_sync_preset_fn();
     }

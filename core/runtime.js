@@ -152,6 +152,22 @@
 
   const DEFAULT_PRESET = boot.preset || 'morandi';
   const DEFAULT_DARK_PRESET = boot.darkPreset || 'onyx';
+  const DEFAULT_GLASS_STYLE = (() => {
+    const raw = String(boot.glassStyle || 'liquid').trim().toLowerCase();
+    return raw === 'solid' || raw === 'frosted' || raw === 'liquid' ? raw : 'liquid';
+  })();
+  const DEFAULT_GLASS_BACKDROP = (() => {
+    const raw = String(boot.glassBackdrop || 'auto').trim().toLowerCase();
+    return raw === 'auto' || raw === 'prism' || raw === 'ocean' || raw === 'custom' || raw === 'none' ? raw : 'auto';
+  })();
+  const DEFAULT_GLASS_READING = boot.glassReadingSurface !== false;
+  const DEFAULT_GLASS_STRENGTH = (() => {
+    const n = Number(boot.glassStrength);
+    if (!Number.isFinite(n)) return 0.78;
+    return Math.max(0.2, Math.min(1, n));
+  })();
+  const BOOT_GLASS_WALLPAPER_DATA_URI = typeof boot.glassWallpaperDataUri === 'string' ? boot.glassWallpaperDataUri : '';
+  const BOOT_GLASS_WALLPAPER_NAME = typeof boot.glassWallpaperName === 'string' ? boot.glassWallpaperName : '';
   const FONT_MODE = boot.fontMode === 'native' ? 'native' : 'anthropic';
   const RAW_INSTALLED_LOCALE = String(boot.installedLocale || 'zh-CN').trim() || 'zh-CN';
   // 当前第一阶段仅实装 zh-CN 词典与无词典 none；非法预留值统一回落至 zh-CN 防按钮与词典语言错配
@@ -187,6 +203,51 @@
       followSystemPairSep: ' · ',
       followSystemNativeDesc: '原版浅色 · 原版深色',
       followSystemTooltip: '随操作系统自动切换浅色与深色预设（点击反极性预设将立即切换预览并退出跟随）',
+      glassStyleLabel: '表面材质',
+      glassStyleButtons: {
+        solid: '实色',
+        frosted: '磨砂',
+        liquid: '液态'
+      },
+      glassStyleTooltips: {
+        solid: '纯净实色 · 船板原版零模糊质感',
+        frosted: '轻柔磨砂 · 雾面柔和护眼',
+        liquid: '液态玻璃 · 半透高光折射质感'
+      },
+      glassStyleDescs: {
+        solid: '纯净实色 · 保持原版无模糊渲染',
+        frosted: '轻柔磨砂 · 克制雾面半透明，久看更护眼',
+        liquid: '液态玻璃 · 通透高光描边与光影折射，适配全 8 套配色'
+      },
+      glassBackdropLabel: '玻璃底景',
+      glassBackdropButtons: {
+        auto: '柔光',
+        prism: '琉璃',
+        ocean: '极光',
+        custom: '壁纸',
+        none: '无'
+      },
+      glassBackdropTooltips: {
+        auto: '主题柔光 · 自动跟随当前 8 套配色生成流彩底景',
+        prism: '琉璃棱镜 · 苹果风通透棱镜流光（自动分日夜）',
+        ocean: '深海极光 · 静谧深海/冰川极光（自动分日夜）',
+        custom: '本地壁纸 · 点击选择本机图片作为玻璃底景',
+        none: '无底景 · 保持纯色画布，仅对浮层/输入框启用毛玻璃'
+      },
+      glassBackdropDescs: {
+        auto: '随当前主题自动配色，无需额外壁纸',
+        prism: '内置矢量琉璃棱镜，自动适配浅色与夜间模式',
+        ocean: '内置矢量深海/冰川极光，自动适配浅色与夜间模式',
+        custom: '自定义本地壁纸（点击「壁纸」可随时更换）',
+        customEmpty: '尚未选择本地壁纸（当前回退主题柔光，点击「壁纸」选图）',
+        none: '仅叠加组件启用毛玻璃，背景保持纯色画布'
+      },
+      glassWallpaperPickBtn: '换图',
+      glassWallpaperClearBtn: '清除',
+      glassWallpaperClearTooltip: '清除本地自定义壁纸并恢复主题柔光',
+      glassReadingLabel: '阅读玻璃底板',
+      glassReadingDesc: '为 AI 回复正文添加通透护眼底板，并严格限制宽表格防溢出',
+      glassReadingTooltip: '开启后 AI 回复区域呈现柔和半透玻璃卡片，并隔离宽 Markdown 表格溢出',
       updateRowLabel: '主题补丁版本',
       updateUpToDate: '已是最新',
       updatePrereleaseBadge: 'RC 测试版',
@@ -238,6 +299,51 @@
       followSystemPairSep: ' · ',
       followSystemNativeDesc: '純正ライト · 純正ダーク',
       followSystemTooltip: 'OSの設定に合わせてライト／ダークを自動切替（反対極性のプリセットを選ぶと追従を解除して即時切替）',
+      glassStyleLabel: 'サーフェス質感',
+      glassStyleButtons: {
+        solid: 'ソリッド',
+        frosted: '磨りガラス',
+        liquid: 'リキッド'
+      },
+      glassStyleTooltips: {
+        solid: 'ソリッド · ブラーなしの純正質感',
+        frosted: '磨りガラス · 目に優しいマット半透明',
+        liquid: 'リキッドガラス · 光沢ハイライト付き高透過ガラス'
+      },
+      glassStyleDescs: {
+        solid: 'ブラーなしの純正ソリッド表示',
+        frosted: '控えめなマット磨りガラス（長時間閲覧向け）',
+        liquid: '全 8 配色に自動調和するリキッドガラス質感'
+      },
+      glassBackdropLabel: 'ガラス背景',
+      glassBackdropButtons: {
+        auto: '自動',
+        prism: 'プリズム',
+        ocean: 'オーシャン',
+        custom: '壁紙',
+        none: 'なし'
+      },
+      glassBackdropTooltips: {
+        auto: 'テーマ連動アンビエント背景',
+        prism: '内蔵リキッドプリズム背景（昼夜自動切替）',
+        ocean: '内蔵オーシャンオーロラ背景（昼夜自動切替）',
+        custom: 'ローカル画像を選択して背景に設定',
+        none: '背景なし（浮遊要素のみブラー）'
+      },
+      glassBackdropDescs: {
+        auto: '現在のテーマ配色に合わせた自動柔光背景',
+        prism: 'プリズムグラデーション（ライト／ダーク自動対応）',
+        ocean: 'ディープオーシャン／氷河ミスト（昼夜自動対応）',
+        custom: 'カスタムローカル壁紙を使用中',
+        customEmpty: '壁紙未選択（自動柔光にフォールバック中）',
+        none: '単色キャンバスのまま浮遊UIのみブラー'
+      },
+      glassWallpaperPickBtn: '選択',
+      glassWallpaperClearBtn: '削除',
+      glassWallpaperClearTooltip: 'カスタム壁紙を削除して自動柔光に戻す',
+      glassReadingLabel: '本文グラスカード',
+      glassReadingDesc: 'AI 応答に半透明の閲覧用ガラスカードを追加し、広い表のはみ出しを防止',
+      glassReadingTooltip: 'AI 応答を柔らかなガラスカードで包み、幅広テーブルを内包します',
       updateRowLabel: 'パッチバージョン',
       updateUpToDate: '最新',
       updatePrereleaseBadge: 'RC テスト版',
@@ -288,6 +394,51 @@
     followSystemPairSep: ' · ',
     followSystemNativeDesc: 'Original Light · Original Dark',
     followSystemTooltip: 'Auto-switch light/dark presets with OS (clicking an opposite-polarity preset previews immediately and exits follow mode)',
+    glassStyleLabel: 'Surface Material',
+    glassStyleButtons: {
+      solid: 'Solid',
+      frosted: 'Frost',
+      liquid: 'Liquid'
+    },
+    glassStyleTooltips: {
+      solid: 'Pure Solid · Original zero-blur appearance',
+      frosted: 'Soft Frost · Calm matte translucent glass',
+      liquid: 'Liquid Glass · Translucent specular glass with refraction'
+    },
+    glassStyleDescs: {
+      solid: 'Pure solid surfaces with zero backdrop blur',
+      frosted: 'Calm matte frosted glass for comfortable long reading',
+      liquid: 'Specular liquid glass auto-tinted to all 8 theme palettes'
+    },
+    glassBackdropLabel: 'Glass Backdrop',
+    glassBackdropButtons: {
+      auto: 'Auto',
+      prism: 'Prism',
+      ocean: 'Ocean',
+      custom: 'Image',
+      none: 'None'
+    },
+    glassBackdropTooltips: {
+      auto: 'Theme-Adaptive Ambient Glow · Auto-matches active color theme',
+      prism: 'Liquid Prism · Luminous vector prism backdrop (light & dark)',
+      ocean: 'Deep Ocean · Aurora & glacier mist backdrop (light & dark)',
+      custom: 'Custom Wallpaper · Pick a local image file',
+      none: 'No Backdrop · Solid canvas with blurred overlays only'
+    },
+    glassBackdropDescs: {
+      auto: 'Soft ambient glow harmonized with the active theme',
+      prism: 'Built-in Liquid Prism vector backdrop (day/night)',
+      ocean: 'Built-in Ocean & Glacier vector backdrop (day/night)',
+      custom: 'Using local custom wallpaper (click Image to replace)',
+      customEmpty: 'No custom image yet (falling back to Auto; click Image to pick)',
+      none: 'Solid canvas with glass blur on floating surfaces only'
+    },
+    glassWallpaperPickBtn: 'Pick',
+    glassWallpaperClearBtn: 'Clear',
+    glassWallpaperClearTooltip: 'Remove custom wallpaper and return to Auto glow',
+    glassReadingLabel: 'Reading Glass Card',
+    glassReadingDesc: 'Soft translucent backdrop behind AI replies with wide-table containment',
+    glassReadingTooltip: 'Adds a translucent reading card to AI responses and prevents wide Markdown tables from overflowing',
     updateRowLabel: 'Patch Version',
     updateUpToDate: 'Up to date',
     updatePrereleaseBadge: 'Pre-release',
@@ -348,7 +499,7 @@
   }
 
   const DEFAULT_EXCLUDE_I18N =
-    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
+    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-glass-style-row="1"], [data-ag-glass-backdrop-row="1"], [data-ag-glass-reading-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
 
   function cleanupTokenAnalyticsDom() {
     try {
@@ -821,10 +972,17 @@
       const finalBgLum = computeColorLuminance(bgHex);
       const contrastOk = finalBgLum !== null && fgLum !== null && Math.abs(finalBgLum - fgLum) >= 0.4;
       const fgHex = fgPolarityOk && contrastOk ? rawFgHex : fbFg;
-      const sig = bgHex + '|' + fgHex;
+      const glassActive =
+        curPreset !== 'native' &&
+        document.documentElement &&
+        (document.documentElement.getAttribute('data-ag-glass') === 'liquid' ||
+          document.documentElement.getAttribute('data-ag-glass') === 'frosted') &&
+        document.documentElement.getAttribute('data-ag-glass-has-backdrop') === '1';
+      const overlayColor = glassActive ? '#00000000' : bgHex;
+      const sig = overlayColor + '|' + fgHex;
       if (force || window.__ag_last_overlay_sig !== sig) {
         window.__ag_last_overlay_sig = sig;
-        Promise.resolve(setOverlay({ color: bgHex, symbolColor: fgHex })).catch(() => {});
+        Promise.resolve(setOverlay({ color: overlayColor, symbolColor: fgHex })).catch(() => {});
       }
     } catch (e) {}
   }
@@ -918,6 +1076,7 @@
     }
     try {
       document.querySelectorAll('[data-ag-sys-follow-row="1"]').forEach((el) => el.remove());
+      document.querySelectorAll('[data-ag-glass-style-row="1"], [data-ag-glass-backdrop-row="1"], [data-ag-glass-reading-row="1"]').forEach((el) => el.remove());
       document.querySelectorAll('[data-ag-lang-row="1"]').forEach((el) => el.remove());
       document.querySelectorAll('[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"]').forEach((el) => el.remove());
       window.__ag_on_update_status = null;
@@ -1107,7 +1266,24 @@
     if (typeof window.__ag_clear_v620_bridge === 'function') window.__ag_clear_v620_bridge();
     const legacyBridgeWp = document.querySelector('[data-chuanban-bridge-wallpaper]');
     if (legacyBridgeWp) legacyBridgeWp.remove();
-    for (const a of ['data-ag-v7-mode', 'data-ag-v7-theme', 'data-ag-prose', 'data-ag-flat-surface', 'data-ag-zero-ink-bleed']) document.documentElement.removeAttribute(a);
+    const legacyGlassBd = document.querySelector('[data-chuanban-glass-backdrop]');
+    if (legacyGlassBd) legacyGlassBd.remove();
+    for (const a of [
+      'data-ag-v7-mode',
+      'data-ag-v7-theme',
+      'data-ag-prose',
+      'data-ag-flat-surface',
+      'data-ag-zero-ink-bleed',
+      'data-ag-glass',
+      'data-ag-glass-active',
+      'data-ag-glass-backdrop',
+      'data-ag-glass-has-backdrop',
+      'data-ag-glass-reading'
+    ]) document.documentElement.removeAttribute(a);
+    window.__ag_set_glass_style_fn = null;
+    window.__ag_set_glass_backdrop_fn = null;
+    window.__ag_set_glass_reading_fn = null;
+    window.__ag_set_host_glass_config = null;
     document.documentElement.removeAttribute('data-ag-preset');
     document.documentElement.removeAttribute('data-ag-dark-preset');
     document.documentElement.removeAttribute('data-ag-theme-mode');
@@ -1213,6 +1389,247 @@
 
   const BRIDGE_VARS_STYLE_ID = 'ag-theme-bridge-vars';
   const BRIDGE_WALLPAPER_ATTR = 'data-chuanban-bridge-wallpaper';
+  const GLASS_BACKDROP_ATTR = 'data-chuanban-glass-backdrop';
+
+  function normalizeGlassStyle(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    if (s === 'solid' || s === 'off' || s === 'none' || s === '实色') return 'solid';
+    if (s === 'frosted' || s === 'frost' || s === 'matte' || s === '磨砂') return 'frosted';
+    if (s === 'liquid' || s === 'glass' || s === '液态') return 'liquid';
+    return 'liquid';
+  }
+
+  function normalizeGlassBackdrop(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    if (s === 'prism' || s === '琉璃') return 'prism';
+    if (s === 'ocean' || s === 'aurora' || s === '极光') return 'ocean';
+    if (s === 'custom' || s === 'wallpaper' || s === 'image' || s === '壁纸') return 'custom';
+    if (s === 'none' || s === 'off' || s === '无') return 'none';
+    return 'auto';
+  }
+
+  function normalizeGlassStrength(raw) {
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return 0.78;
+    return Math.max(0.2, Math.min(1, n));
+  }
+
+  function sanitizeSvgHex(raw, fallback) {
+    const s = String(raw || '').trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(s)) return s;
+    if (/^#[0-9a-fA-F]{8}$/.test(s)) return s.slice(0, 7);
+    return fallback;
+  }
+
+  function svgToDataUri(svg) {
+    return 'data:image/svg+xml,' + encodeURIComponent(svg.replace(/\s{2,}/g, ' ').trim());
+  }
+
+  const GLASS_SVG_CACHE = new Map();
+
+  function buildAutoThemeAmbientSvgDataUri(theme, isDark) {
+    const seeds = theme?.seeds || {};
+    const bg = sanitizeSvgHex(seeds.background, isDark ? '#15191C' : '#F4F1EA');
+    const side = sanitizeSvgHex(seeds.sidebar, isDark ? '#101417' : '#E8E3D9');
+    const pri = sanitizeSvgHex(seeds.primary, isDark ? '#5A9AA8' : '#C86D51');
+    const lnk = sanitizeSvgHex(seeds.link, isDark ? '#70B2C4' : '#3F6E7A');
+    const suc = sanitizeSvgHex(seeds.success, isDark ? '#4E9E60' : '#2B5E53');
+    const key = `auto|${isDark ? 'd' : 'l'}|${bg}|${side}|${pri}|${lnk}|${suc}`;
+    if (GLASS_SVG_CACHE.has(key)) return GLASS_SVG_CACHE.get(key);
+
+    const o1 = isDark ? '0.34' : '0.32';
+    const o2 = isDark ? '0.28' : '0.26';
+    const o3 = isDark ? '0.24' : '0.24';
+    const ribA = isDark ? '0.16' : '0.46';
+    const ribB = isDark ? '0.12' : '0.24';
+    const orbHi = isDark ? '#FFFFFF' : '#FFFFFF';
+    const orbOp = isDark ? '0.06' : '0.26';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="gbase" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${bg}"/>
+          <stop offset="52%" stop-color="${side}"/>
+          <stop offset="100%" stop-color="${bg}"/>
+        </linearGradient>
+        <radialGradient id="gb1" cx="18%" cy="20%" r="52%">
+          <stop offset="0%" stop-color="${lnk}" stop-opacity="${o1}"/>
+          <stop offset="58%" stop-color="${lnk}" stop-opacity="0.08"/>
+          <stop offset="100%" stop-color="${bg}" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="gb2" cx="84%" cy="26%" r="48%">
+          <stop offset="0%" stop-color="${pri}" stop-opacity="${o2}"/>
+          <stop offset="56%" stop-color="${pri}" stop-opacity="0.07"/>
+          <stop offset="100%" stop-color="${bg}" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="gb3" cx="52%" cy="84%" r="54%">
+          <stop offset="0%" stop-color="${suc}" stop-opacity="${o3}"/>
+          <stop offset="56%" stop-color="${lnk}" stop-opacity="0.08"/>
+          <stop offset="100%" stop-color="${bg}" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="grib" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${orbHi}" stop-opacity="${ribA}"/>
+          <stop offset="48%" stop-color="${lnk}" stop-opacity="${ribB}"/>
+          <stop offset="100%" stop-color="${pri}" stop-opacity="${ribB}"/>
+        </linearGradient>
+      </defs>
+      <rect width="1920" height="1080" fill="url(#gbase)"/>
+      <rect width="1920" height="1080" fill="url(#gb1)"/>
+      <rect width="1920" height="1080" fill="url(#gb2)"/>
+      <rect width="1920" height="1080" fill="url(#gb3)"/>
+      <path d="M-140,780 C260,540 580,910 1040,610 C1420,370 1680,520 2060,250 L2060,570 C1660,840 1390,650 980,900 C530,1170 250,790 -140,990 Z" fill="url(#grib)"/>
+      <circle cx="1450" cy="770" r="240" fill="${orbHi}" fill-opacity="${orbOp}"/>
+      <circle cx="410" cy="270" r="190" fill="${orbHi}" fill-opacity="${orbOp}"/>
+    </svg>`;
+    const uri = svgToDataUri(svg);
+    GLASS_SVG_CACHE.set(key, uri);
+    return uri;
+  }
+
+  function buildPrismBackdropSvgDataUri(isDark) {
+    const key = `prism|${isDark ? 'd' : 'l'}`;
+    if (GLASS_SVG_CACHE.has(key)) return GLASS_SVG_CACHE.get(key);
+    const svg = isDark
+      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="pd" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#070B16"/>
+              <stop offset="50%" stop-color="#0E1428"/>
+              <stop offset="100%" stop-color="#091224"/>
+            </linearGradient>
+            <radialGradient id="p1" cx="20%" cy="22%" r="50%">
+              <stop offset="0%" stop-color="#6366F1" stop-opacity="0.54"/>
+              <stop offset="58%" stop-color="#3B82F6" stop-opacity="0.18"/>
+              <stop offset="100%" stop-color="#070B16" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="p2" cx="82%" cy="28%" r="48%">
+              <stop offset="0%" stop-color="#A855F7" stop-opacity="0.46"/>
+              <stop offset="56%" stop-color="#EC4899" stop-opacity="0.18"/>
+              <stop offset="100%" stop-color="#0E1428" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="p3" cx="52%" cy="84%" r="54%">
+              <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.48"/>
+              <stop offset="56%" stop-color="#38BDF8" stop-opacity="0.16"/>
+              <stop offset="100%" stop-color="#091224" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="pr" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+              <stop offset="50%" stop-color="#A855F7" stop-opacity="0.18"/>
+              <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.24"/>
+            </linearGradient>
+          </defs>
+          <rect width="1920" height="1080" fill="url(#pd)"/>
+          <rect width="1920" height="1080" fill="url(#p1)"/>
+          <rect width="1920" height="1080" fill="url(#p2)"/>
+          <rect width="1920" height="1080" fill="url(#p3)"/>
+          <path d="M-120,760 C280,520 560,920 1020,620 C1420,360 1660,520 2040,260 L2040,560 C1660,820 1400,640 990,890 C540,1160 260,780 -120,980 Z" fill="url(#pr)"/>
+          <circle cx="1440" cy="760" r="240" fill="#93C5FD" fill-opacity="0.08"/>
+          <circle cx="420" cy="280" r="190" fill="#C4B5FD" fill-opacity="0.09"/>
+        </svg>`
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="pl" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#EBF3FF"/>
+              <stop offset="48%" stop-color="#F4EEFF"/>
+              <stop offset="100%" stop-color="#E4F7FB"/>
+            </linearGradient>
+            <radialGradient id="b1" cx="18%" cy="22%" r="48%">
+              <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.58"/>
+              <stop offset="60%" stop-color="#818CF8" stop-opacity="0.20"/>
+              <stop offset="100%" stop-color="#EBF3FF" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="b2" cx="82%" cy="28%" r="46%">
+              <stop offset="0%" stop-color="#C084FC" stop-opacity="0.48"/>
+              <stop offset="55%" stop-color="#F472B6" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#F4EEFF" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="b3" cx="54%" cy="82%" r="52%">
+              <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.48"/>
+              <stop offset="58%" stop-color="#38BDF8" stop-opacity="0.20"/>
+              <stop offset="100%" stop-color="#E4F7FB" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.68"/>
+              <stop offset="50%" stop-color="#BAE6FD" stop-opacity="0.34"/>
+              <stop offset="100%" stop-color="#DDD6FE" stop-opacity="0.48"/>
+            </linearGradient>
+          </defs>
+          <rect width="1920" height="1080" fill="url(#pl)"/>
+          <rect width="1920" height="1080" fill="url(#b1)"/>
+          <rect width="1920" height="1080" fill="url(#b2)"/>
+          <rect width="1920" height="1080" fill="url(#b3)"/>
+          <path d="M-120,760 C280,520 560,920 1020,620 C1420,360 1660,520 2040,260 L2040,560 C1660,820 1400,640 990,890 C540,1160 260,780 -120,980 Z" fill="url(#ribbon)"/>
+          <circle cx="1440" cy="760" r="240" fill="#FFFFFF" fill-opacity="0.22"/>
+          <circle cx="420" cy="280" r="190" fill="#FFFFFF" fill-opacity="0.26"/>
+        </svg>`;
+    const uri = svgToDataUri(svg);
+    GLASS_SVG_CACHE.set(key, uri);
+    return uri;
+  }
+
+  function buildOceanBackdropSvgDataUri(isDark) {
+    const key = `ocean|${isDark ? 'd' : 'l'}`;
+    if (GLASS_SVG_CACHE.has(key)) return GLASS_SVG_CACHE.get(key);
+    const svg = isDark
+      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#030712"/>
+              <stop offset="48%" stop-color="#0A192F"/>
+              <stop offset="100%" stop-color="#0C142B"/>
+            </linearGradient>
+            <radialGradient id="w1" cx="22%" cy="28%" r="52%">
+              <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.52"/>
+              <stop offset="55%" stop-color="#2563EB" stop-opacity="0.20"/>
+              <stop offset="100%" stop-color="#030712" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="w2" cx="78%" cy="68%" r="54%">
+              <stop offset="0%" stop-color="#14B8A6" stop-opacity="0.44"/>
+              <stop offset="55%" stop-color="#6366F1" stop-opacity="0.24"/>
+              <stop offset="100%" stop-color="#0C142B" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="wr" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.18"/>
+              <stop offset="50%" stop-color="#2DD4BF" stop-opacity="0.16"/>
+              <stop offset="100%" stop-color="#818CF8" stop-opacity="0.16"/>
+            </linearGradient>
+          </defs>
+          <rect width="1920" height="1080" fill="url(#sea)"/>
+          <rect width="1920" height="1080" fill="url(#w1)"/>
+          <rect width="1920" height="1080" fill="url(#w2)"/>
+          <path d="M-120,640 C300,450 640,780 1060,560 C1440,360 1720,480 2060,310 L2060,650 C1680,820 1380,680 980,860 C560,1040 240,760 -120,920 Z" fill="url(#wr)"/>
+        </svg>`
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="glac" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#EEF8FC"/>
+              <stop offset="50%" stop-color="#F2F7F6"/>
+              <stop offset="100%" stop-color="#E7F3FA"/>
+            </linearGradient>
+            <radialGradient id="g1" cx="22%" cy="26%" r="52%">
+              <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.42"/>
+              <stop offset="60%" stop-color="#0EA5E9" stop-opacity="0.14"/>
+              <stop offset="100%" stop-color="#EEF8FC" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="g2" cx="80%" cy="72%" r="54%">
+              <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.38"/>
+              <stop offset="58%" stop-color="#34D399" stop-opacity="0.12"/>
+              <stop offset="100%" stop-color="#E7F3FA" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="g3" cx="76%" cy="18%" r="44%">
+              <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.36"/>
+              <stop offset="100%" stop-color="#F2F7F6" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="1920" height="1080" fill="url(#glac)"/>
+          <rect width="1920" height="1080" fill="url(#g1)"/>
+          <rect width="1920" height="1080" fill="url(#g2)"/>
+          <rect width="1920" height="1080" fill="url(#g3)"/>
+          <ellipse cx="960" cy="640" rx="780" ry="190" fill="#FFFFFF" fill-opacity="0.36"/>
+        </svg>`;
+    const uri = svgToDataUri(svg);
+    GLASS_SVG_CACHE.set(key, uri);
+    return uri;
+  }
 
   const BRIDGE_SYNTAX_VAR_MAP = {
     comment: '--syntax-comment',
@@ -1308,12 +1725,16 @@
     return false;
   }
 
-  function computeChuanbanThemeVariables(theme, contrast, yieldOfficial) {
+  function computeChuanbanThemeVariables(theme, contrast, yieldOfficial, glassOpts = {}) {
     const isStrong = Number(contrast) === 2;
     const cIdx = isStrong ? 1 : 0;
     const isDark = theme.mode === 'dark';
     const seeds = theme.seeds || {};
     const ext = theme.x_chuanban || {};
+    const glassStyle = normalizeGlassStyle(glassOpts.glassStyle);
+    const glassBackdrop = normalizeGlassBackdrop(glassOpts.glassBackdrop);
+    const glassReading = glassOpts.glassReadingSurface !== false;
+    const strength = normalizeGlassStrength(glassOpts.glassStrength);
 
     const rootVars = {};
     const syntaxVars = {};
@@ -1411,12 +1832,104 @@
     if (comp.sendBtnBg) rootVars['--ag-send-btn-bg'] = comp.sendBtnBg;
     if (comp.sendBtnHoverBg) rootVars['--ag-send-btn-hover-bg'] = comp.sendBtnHoverBg;
 
+    // Glass Material Dynamic Tokens (100% theme-harmonized via color-mix on active tokens)
+    if (glassStyle === 'liquid' || glassStyle === 'frosted') {
+      const strongBump = isStrong ? 8 : 0;
+      const pct = (base) => `${Math.min(96, base + strongBump)}%`;
+      if (glassStyle === 'liquid') {
+        const blurPx = Math.round(14 + strength * 12);
+        const blurMdPx = Math.max(10, blurPx - 5);
+        const blurSmPx = Math.max(8, blurPx - 9);
+        const satPct = Math.round(150 + strength * 50);
+        rootVars['--ag-glass-blur'] = `${blurPx}px`;
+        rootVars['--ag-glass-blur-md'] = `${blurMdPx}px`;
+        rootVars['--ag-glass-blur-sm'] = `${blurSmPx}px`;
+        rootVars['--ag-glass-sat'] = `${satPct}%`;
+        rootVars['--ag-glass-bright'] = isDark ? '1.05' : '1.03';
+        if (isDark) {
+          rootVars['--ag-glass-title-bg'] = `linear-gradient(180deg, color-mix(in srgb, var(--sidebar) ${pct(76)}, transparent), color-mix(in srgb, var(--background) ${pct(60)}, transparent))`;
+          rootVars['--ag-glass-sidebar-bg'] = `linear-gradient(180deg, color-mix(in srgb, var(--sidebar) ${pct(70)}, transparent) 0%, color-mix(in srgb, var(--background) ${pct(58)}, transparent) 100%)`;
+          rootVars['--ag-glass-composer-bg'] = `linear-gradient(145deg, color-mix(in srgb, var(--card) ${pct(78)}, transparent) 0%, color-mix(in srgb, var(--background) ${pct(62)}, transparent) 54%, color-mix(in srgb, var(--card) ${pct(72)}, transparent) 100%)`;
+          rootVars['--ag-glass-bubble-bg'] = `linear-gradient(135deg, color-mix(in srgb, var(--onyx-selected, var(--card)) ${pct(78)}, transparent) 0%, color-mix(in srgb, var(--card) ${pct(64)}, transparent) 100%)`;
+          rootVars['--ag-glass-card-bg'] = `linear-gradient(145deg, color-mix(in srgb, var(--card) ${pct(72)}, transparent) 0%, color-mix(in srgb, var(--background) ${pct(58)}, transparent) 100%)`;
+          rootVars['--ag-glass-aux-bg'] = `linear-gradient(165deg, color-mix(in srgb, var(--card) ${pct(78)}, transparent) 0%, color-mix(in srgb, var(--background) ${pct(68)}, transparent) 100%)`;
+          rootVars['--ag-glass-reading-bg'] = `linear-gradient(160deg, color-mix(in srgb, var(--card) ${pct(66)}, transparent) 0%, color-mix(in srgb, var(--background) ${pct(54)}, transparent) 100%)`;
+          rootVars['--ag-glass-popup-bg'] = `linear-gradient(145deg, color-mix(in srgb, var(--card) ${pct(88)}, transparent) 0%, color-mix(in srgb, var(--background) ${pct(82)}, transparent) 100%)`;
+          rootVars['--ag-glass-pill-bg'] = 'rgba(255, 255, 255, 0.08)';
+          rootVars['--ag-glass-row-active-bg'] = 'color-mix(in srgb, var(--primary) 22%, rgba(255, 255, 255, 0.06))';
+          rootVars['--ag-glass-code-bg'] = `color-mix(in srgb, var(--background) ${pct(78)}, transparent)`;
+          rootVars['--ag-glass-rim'] = 'rgba(255, 255, 255, 0.16)';
+          rootVars['--ag-glass-rim-subtle'] = 'rgba(255, 255, 255, 0.10)';
+          rootVars['--ag-glass-inner-top'] = 'rgba(255, 255, 255, 0.22)';
+          rootVars['--ag-glass-inner-bot'] = 'color-mix(in srgb, var(--primary) 22%, transparent)';
+          rootVars['--ag-glass-shadow'] = '0 16px 42px rgba(0, 0, 0, 0.44), 0 2px 10px rgba(0, 0, 0, 0.24)';
+          rootVars['--ag-glass-soft-shadow'] = '0 10px 26px rgba(0, 0, 0, 0.34)';
+        } else {
+          rootVars['--ag-glass-title-bg'] = `linear-gradient(180deg, color-mix(in srgb, var(--sidebar) ${pct(72)}, transparent), color-mix(in srgb, var(--card) ${pct(56)}, transparent))`;
+          rootVars['--ag-glass-sidebar-bg'] = `linear-gradient(180deg, color-mix(in srgb, var(--sidebar) ${pct(66)}, transparent) 0%, color-mix(in srgb, var(--card) ${pct(52)}, transparent) 100%)`;
+          rootVars['--ag-glass-composer-bg'] = `linear-gradient(145deg, color-mix(in srgb, var(--card) ${pct(80)}, transparent) 0%, color-mix(in srgb, var(--card) ${pct(60)}, transparent) 54%, color-mix(in srgb, var(--sidebar) ${pct(68)}, transparent) 100%)`;
+          rootVars['--ag-glass-bubble-bg'] = `linear-gradient(135deg, color-mix(in srgb, var(--card) ${pct(84)}, transparent) 0%, color-mix(in srgb, var(--sidebar) ${pct(68)}, transparent) 100%)`;
+          rootVars['--ag-glass-card-bg'] = `linear-gradient(145deg, color-mix(in srgb, var(--card) ${pct(76)}, transparent) 0%, color-mix(in srgb, var(--sidebar) ${pct(60)}, transparent) 100%)`;
+          rootVars['--ag-glass-aux-bg'] = `linear-gradient(165deg, color-mix(in srgb, var(--card) ${pct(78)}, transparent) 0%, color-mix(in srgb, var(--background) ${pct(66)}, transparent) 100%)`;
+          rootVars['--ag-glass-reading-bg'] = `linear-gradient(160deg, color-mix(in srgb, var(--card) ${pct(70)}, transparent) 0%, color-mix(in srgb, var(--background) ${pct(56)}, transparent) 100%)`;
+          rootVars['--ag-glass-popup-bg'] = `linear-gradient(145deg, color-mix(in srgb, var(--card) ${pct(88)}, transparent) 0%, color-mix(in srgb, var(--sidebar) ${pct(80)}, transparent) 100%)`;
+          rootVars['--ag-glass-pill-bg'] = 'color-mix(in srgb, #ffffff 68%, transparent)';
+          rootVars['--ag-glass-row-active-bg'] = 'color-mix(in srgb, var(--card) 74%, color-mix(in srgb, var(--primary) 16%, transparent))';
+          rootVars['--ag-glass-code-bg'] = `color-mix(in srgb, var(--sidebar) ${pct(74)}, transparent)`;
+          rootVars['--ag-glass-rim'] = 'rgba(255, 255, 255, 0.80)';
+          rootVars['--ag-glass-rim-subtle'] = 'color-mix(in srgb, #ffffff 64%, var(--card-border))';
+          rootVars['--ag-glass-inner-top'] = 'rgba(255, 255, 255, 0.94)';
+          rootVars['--ag-glass-inner-bot'] = 'color-mix(in srgb, var(--primary) 16%, transparent)';
+          rootVars['--ag-glass-shadow'] = '0 14px 36px rgba(15, 23, 42, 0.11), 0 2px 8px rgba(15, 23, 42, 0.05)';
+          rootVars['--ag-glass-soft-shadow'] = '0 8px 24px rgba(15, 23, 42, 0.08)';
+        }
+      } else {
+        // Frosted matte glass: calmer, higher opacity, subtle blur & clean hairline border
+        const fBlur = Math.max(8, Math.round(7 + strength * 7));
+        const fBlurMd = Math.max(6, fBlur - 2);
+        rootVars['--ag-glass-blur'] = `${fBlur}px`;
+        rootVars['--ag-glass-blur-md'] = `${fBlurMd}px`;
+        rootVars['--ag-glass-blur-sm'] = '8px';
+        rootVars['--ag-glass-sat'] = '122%';
+        rootVars['--ag-glass-bright'] = '1';
+        rootVars['--ag-glass-title-bg'] = `color-mix(in srgb, var(--sidebar) ${pct(86)}, transparent)`;
+        rootVars['--ag-glass-sidebar-bg'] = `color-mix(in srgb, var(--sidebar) ${pct(86)}, transparent)`;
+        rootVars['--ag-glass-composer-bg'] = `color-mix(in srgb, var(--card) ${pct(86)}, transparent)`;
+        rootVars['--ag-glass-bubble-bg'] = `color-mix(in srgb, var(--card) ${pct(84)}, transparent)`;
+        rootVars['--ag-glass-card-bg'] = `color-mix(in srgb, var(--card) ${pct(84)}, transparent)`;
+        rootVars['--ag-glass-aux-bg'] = `color-mix(in srgb, var(--card) ${pct(86)}, transparent)`;
+        rootVars['--ag-glass-reading-bg'] = `color-mix(in srgb, var(--card) ${pct(82)}, transparent)`;
+        rootVars['--ag-glass-popup-bg'] = `color-mix(in srgb, var(--card) ${pct(92)}, transparent)`;
+        rootVars['--ag-glass-pill-bg'] = isDark
+          ? 'color-mix(in srgb, var(--card) 82%, transparent)'
+          : 'color-mix(in srgb, var(--card) 86%, transparent)';
+        rootVars['--ag-glass-row-active-bg'] = isDark
+          ? 'color-mix(in srgb, var(--onyx-selected, var(--card)) 82%, transparent)'
+          : 'color-mix(in srgb, var(--sidebar-secondary, var(--card)) 84%, transparent)';
+        rootVars['--ag-glass-code-bg'] = `color-mix(in srgb, var(--sidebar) ${pct(84)}, transparent)`;
+        rootVars['--ag-glass-rim'] = isDark ? 'rgba(255, 255, 255, 0.13)' : 'var(--card-border)';
+        rootVars['--ag-glass-rim-subtle'] = 'var(--border)';
+        rootVars['--ag-glass-inner-top'] = 'transparent';
+        rootVars['--ag-glass-inner-bot'] = 'transparent';
+        rootVars['--ag-glass-shadow'] = isDark
+          ? '0 6px 20px rgba(0, 0, 0, 0.30)'
+          : '0 4px 16px rgba(15, 23, 42, 0.07)';
+        rootVars['--ag-glass-soft-shadow'] = isDark
+          ? '0 4px 14px rgba(0, 0, 0, 0.24)'
+          : '0 3px 12px rgba(15, 23, 42, 0.05)';
+      }
+    }
+
     const attrs = {
       'data-ag-v7-mode': yieldOfficial ? 'yield' : 'bridge',
       'data-ag-v7-theme': theme.id,
       'data-ag-prose': ext.typography?.proseMode || 'editorial-serif',
       'data-ag-flat-surface': ext.renderHints?.disableBackdropBlur ? 'true' : 'false',
-      'data-ag-zero-ink-bleed': ext.renderHints?.zeroInkBleedWin32 ? 'true' : 'false'
+      'data-ag-zero-ink-bleed': ext.renderHints?.zeroInkBleedWin32 ? 'true' : 'false',
+      'data-ag-glass': glassStyle,
+      'data-ag-glass-active': glassStyle === 'liquid' || glassStyle === 'frosted' ? '1' : '0',
+      'data-ag-glass-backdrop': glassBackdrop,
+      'data-ag-glass-reading': glassStyle !== 'solid' && glassReading ? '1' : '0'
     };
 
     return { rootVars, syntaxVars, attrs };
@@ -1474,21 +1987,118 @@
     }
   }
 
+  function syncChuanbanGlassBackdrop(theme, contrast, isNative, glassOpts = {}) {
+    const htmlEl = document.documentElement;
+    if (IS_SWARM_PLUGIN_FRAME || !document.body) {
+      if (htmlEl) htmlEl.setAttribute('data-ag-glass-has-backdrop', '0');
+      return;
+    }
+    const existing = document.querySelector('[' + GLASS_BACKDROP_ATTR + ']');
+    const glassStyle = normalizeGlassStyle(glassOpts.glassStyle);
+    const glassBackdrop = normalizeGlassBackdrop(glassOpts.glassBackdrop);
+    const customUri = typeof glassOpts.customWallpaperDataUri === 'string' ? glassOpts.customWallpaperDataUri : '';
+
+    if (isNative || glassStyle === 'solid' || glassBackdrop === 'none' || !theme || hasActiveWcvBrowserHole()) {
+      if (existing) existing.remove();
+      if (htmlEl) htmlEl.setAttribute('data-ag-glass-has-backdrop', '0');
+      return;
+    }
+
+    const isDark = theme.mode === 'dark';
+    const isStrong = Number(contrast) === 2;
+    const hasNativeThemeWp = Boolean(theme?.wallpapers?.chat && CHUANBAN_WALLPAPER_DATA_URIS[theme.wallpapers.chat.src]);
+    const effectiveMode = glassBackdrop === 'custom' && !customUri ? 'auto' : glassBackdrop;
+
+    let imgSrc = '';
+    let imgOpacity = 0.94;
+    let scrimCss = '';
+    if (effectiveMode === 'custom') {
+      imgSrc = customUri;
+      imgOpacity = isDark ? 0.92 : 0.94;
+      scrimCss = isDark
+        ? `linear-gradient(180deg, color-mix(in srgb, var(--background) ${isStrong ? '58%' : '42%'}, transparent) 0%, color-mix(in srgb, var(--background) ${isStrong ? '64%' : '48%'}, transparent) 100%)`
+        : `linear-gradient(180deg, color-mix(in srgb, var(--background) ${isStrong ? '54%' : '30%'}, transparent) 0%, color-mix(in srgb, var(--background) ${isStrong ? '60%' : '36%'}, transparent) 100%)`;
+    } else if (effectiveMode === 'prism') {
+      imgSrc = buildPrismBackdropSvgDataUri(isDark);
+      imgOpacity = isDark ? 0.96 : 0.95;
+      scrimCss = isStrong
+        ? `color-mix(in srgb, var(--background) ${isDark ? '44%' : '40%'}, transparent)`
+        : isDark
+          ? 'linear-gradient(180deg, rgba(6,10,22,0.22) 0%, rgba(6,10,22,0.32) 100%)'
+          : 'linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(246,249,255,0.22) 100%)';
+    } else if (effectiveMode === 'ocean') {
+      imgSrc = buildOceanBackdropSvgDataUri(isDark);
+      imgOpacity = isDark ? 0.96 : 0.95;
+      scrimCss = isStrong
+        ? `color-mix(in srgb, var(--background) ${isDark ? '44%' : '40%'}, transparent)`
+        : isDark
+          ? 'linear-gradient(180deg, rgba(4,9,20,0.20) 0%, rgba(4,9,20,0.30) 100%)'
+          : 'linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(242,248,252,0.22) 100%)';
+    } else {
+      // 'auto': theme-adaptive luminous watercolor/silk ambient canvas
+      imgSrc = buildAutoThemeAmbientSvgDataUri(theme, isDark);
+      imgOpacity = hasNativeThemeWp ? 0.56 : 0.96;
+      scrimCss = isStrong
+        ? `color-mix(in srgb, var(--background) ${isDark ? '46%' : '42%'}, transparent)`
+        : '';
+    }
+
+    const baseBg = hasNativeThemeWp && effectiveMode === 'auto' ? 'transparent' : sanitizeSvgHex(theme.seeds?.background, isDark ? '#15191C' : '#F4F1EA');
+    const sig = `${theme.id}|${effectiveMode}|${isDark ? 'd' : 'l'}|${isStrong ? 2 : 1}|${effectiveMode === 'custom' ? customUri.length + ':' + customUri.slice(-24) : 'svg'}`;
+    if (htmlEl) htmlEl.setAttribute('data-ag-glass-has-backdrop', '1');
+    if (existing && existing.getAttribute('data-ag-glass-bd-sig') === sig) {
+      return;
+    }
+
+    const host = existing || document.createElement('div');
+    host.id = 'ag-glass-backdrop-layer';
+    host.setAttribute('aria-hidden', 'true');
+    host.setAttribute(GLASS_BACKDROP_ATTR, effectiveMode);
+    host.setAttribute('data-ag-glass-bd-sig', sig);
+    host.style.cssText =
+      'position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;user-select:none;contain:strict;';
+
+    host.innerHTML =
+      `<div style="position:absolute;inset:0;background:${baseBg};"></div>` +
+      `<img src="${imgSrc}" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:${imgOpacity};" />` +
+      (scrimCss
+        ? `<div data-glass-backdrop-scrim="" style="position:absolute;inset:0;background:${scrimCss};"></div>`
+        : '');
+
+    if (!existing) {
+      if (document.body.prepend) document.body.prepend(host);
+      else document.body.appendChild(host);
+    }
+  }
+
   function clearChuanbanThemeBridge() {
     const styleEl = document.getElementById(BRIDGE_VARS_STYLE_ID);
     if (styleEl) styleEl.remove();
     const wpEl = document.querySelector && document.querySelector('[' + BRIDGE_WALLPAPER_ATTR + ']');
     if (wpEl) wpEl.remove();
+    const glassBdEl = document.querySelector && document.querySelector('[' + GLASS_BACKDROP_ATTR + ']');
+    if (glassBdEl) glassBdEl.remove();
     if (document.documentElement) {
-      for (const a of ['data-ag-v7-mode', 'data-ag-v7-theme', 'data-ag-prose', 'data-ag-flat-surface', 'data-ag-zero-ink-bleed']) {
+      for (const a of [
+        'data-ag-v7-mode',
+        'data-ag-v7-theme',
+        'data-ag-prose',
+        'data-ag-flat-surface',
+        'data-ag-zero-ink-bleed',
+        'data-ag-glass',
+        'data-ag-glass-active',
+        'data-ag-glass-backdrop',
+        'data-ag-glass-has-backdrop',
+        'data-ag-glass-reading'
+      ]) {
         document.documentElement.removeAttribute(a);
       }
     }
-    window.__ag_v620_bridge_state = { active: false, mode: 'native', themeId: null };
+    window.__ag_v620_bridge_state = { active: false, mode: 'native', themeId: null, glassStyle: 'solid' };
   }
   window.__ag_clear_v620_bridge = clearChuanbanThemeBridge;
 
-  function applyChuanbanThemeBridge({ isNative, isDark, lightPreset, darkPreset }) {
+  function applyChuanbanThemeBridge({ isNative, isDark, lightPreset, darkPreset, glassStyle, glassBackdrop, glassReadingSurface, glassStrength, customWallpaperDataUri }) {
     if (isNative) {
       clearChuanbanThemeBridge();
       return window.__ag_v620_bridge_state;
@@ -1502,9 +2112,16 @@
       return window.__ag_v620_bridge_state;
     }
 
+    const glassOpts = {
+      glassStyle: normalizeGlassStyle(glassStyle),
+      glassBackdrop: normalizeGlassBackdrop(glassBackdrop),
+      glassReadingSurface: glassReadingSurface !== false,
+      glassStrength: normalizeGlassStrength(glassStrength),
+      customWallpaperDataUri: typeof customWallpaperDataUri === 'string' ? customWallpaperDataUri : ''
+    };
     const contrast = readHostContrastLevel();
     const yieldOfficial = detectOfficialPluginThemeActive(theme);
-    const { rootVars, syntaxVars, attrs } = computeChuanbanThemeVariables(theme, contrast, yieldOfficial);
+    const { rootVars, syntaxVars, attrs } = computeChuanbanThemeVariables(theme, contrast, yieldOfficial, glassOpts);
 
     const rootDecls = Object.entries(rootVars)
       .map(([k, v]) => `  ${k}: ${v} !important;`)
@@ -1552,13 +2169,19 @@
     }
 
     syncChuanbanBridgeWallpaper(theme, contrast, yieldOfficial, false);
+    syncChuanbanGlassBackdrop(theme, contrast, false, glassOpts);
 
     window.__ag_v620_bridge_state = {
       active: true,
       mode: yieldOfficial ? 'yield' : 'bridge',
       themeId: theme.id,
       legacyPresetId: theme.x_chuanban?.legacyPresetId || chosenKey,
-      contrast
+      contrast,
+      glassStyle: glassOpts.glassStyle,
+      glassBackdrop: glassOpts.glassBackdrop,
+      glassReadingSurface: glassOpts.glassReadingSurface,
+      glassStrength: glassOpts.glassStrength,
+      customWallpaperDataUri: glassOpts.customWallpaperDataUri
     };
     return window.__ag_v620_bridge_state;
   }
@@ -1582,7 +2205,12 @@
                   isNative: false,
                   isDark: theme.mode === 'dark',
                   lightPreset: theme.mode === 'light' ? st.legacyPresetId || theme.id : undefined,
-                  darkPreset: theme.mode === 'dark' ? st.legacyPresetId || theme.id : undefined
+                  darkPreset: theme.mode === 'dark' ? st.legacyPresetId || theme.id : undefined,
+                  glassStyle: st.glassStyle,
+                  glassBackdrop: st.glassBackdrop,
+                  glassReadingSurface: st.glassReadingSurface,
+                  glassStrength: st.glassStrength,
+                  customWallpaperDataUri: st.customWallpaperDataUri
                 });
               }
             }
@@ -1591,6 +2219,7 @@
           const theme = CHUANBAN_THEMES_BY_ID.get(st.themeId);
           if (theme) {
             syncChuanbanBridgeWallpaper(theme, nextContrast, st.mode === 'yield', false);
+            syncChuanbanGlassBackdrop(theme, nextContrast, false, st);
           }
         });
         obs.observe(document.body, {
@@ -2641,6 +3270,43 @@
     } catch (e) {}
   }
 
+  const hasPendingGlassPersist =
+    !!window.__ag_persist_preset_timer ||
+    !!(window.__ag_pending_persist_map && window.__ag_pending_persist_map.glassConfig !== undefined);
+  const effectiveBootGlassStyle = normalizeGlassStyle(
+    IS_SWARM_PLUGIN_FRAME && window.__ag_host_glass_style ? window.__ag_host_glass_style : DEFAULT_GLASS_STYLE
+  );
+  const effectiveBootGlassBackdrop = normalizeGlassBackdrop(
+    IS_SWARM_PLUGIN_FRAME && window.__ag_host_glass_backdrop ? window.__ag_host_glass_backdrop : DEFAULT_GLASS_BACKDROP
+  );
+  const effectiveBootGlassReading =
+    IS_SWARM_PLUGIN_FRAME && typeof window.__ag_host_glass_reading === 'boolean'
+      ? window.__ag_host_glass_reading
+      : DEFAULT_GLASS_READING;
+  const effectiveBootGlassStrength = normalizeGlassStrength(
+    IS_SWARM_PLUGIN_FRAME && typeof window.__ag_host_glass_strength === 'number'
+      ? window.__ag_host_glass_strength
+      : DEFAULT_GLASS_STRENGTH
+  );
+  const bootGlassSig = `${effectiveBootGlassStyle}|${effectiveBootGlassBackdrop}|${effectiveBootGlassReading ? 1 : 0}|${effectiveBootGlassStrength}`;
+  if (!hasPendingGlassPersist && window.__ag_last_boot_glass_sig !== bootGlassSig) {
+    window.__ag_last_boot_glass_sig = bootGlassSig;
+    window.__ag_runtime_glass_style = effectiveBootGlassStyle;
+    window.__ag_runtime_glass_backdrop = effectiveBootGlassBackdrop;
+    window.__ag_runtime_glass_reading = effectiveBootGlassReading;
+    window.__ag_runtime_glass_strength = effectiveBootGlassStrength;
+    try {
+      Storage.prototype.setItem.call(localStorage, 'ag-glass-style', effectiveBootGlassStyle);
+      Storage.prototype.setItem.call(localStorage, 'ag-glass-backdrop', effectiveBootGlassBackdrop);
+      Storage.prototype.setItem.call(localStorage, 'ag-glass-reading', effectiveBootGlassReading ? '1' : '0');
+    } catch (e) {}
+  }
+  if (!hasPendingGlassPersist && window.__ag_last_boot_glass_wp_sig !== `${BOOT_GLASS_WALLPAPER_NAME}:${BOOT_GLASS_WALLPAPER_DATA_URI.length}`) {
+    window.__ag_last_boot_glass_wp_sig = `${BOOT_GLASS_WALLPAPER_NAME}:${BOOT_GLASS_WALLPAPER_DATA_URI.length}`;
+    window.__ag_glass_wallpaper_data_uri = BOOT_GLASS_WALLPAPER_DATA_URI;
+    window.__ag_glass_wallpaper_name = BOOT_GLASS_WALLPAPER_NAME;
+  }
+
   let lastSyncedHostMode = null;
   const darkColorSchemeMql =
     typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -2851,20 +3517,56 @@
         document.documentElement.setAttribute('data-ag-theme-mode', targetMode);
       }
 
-      // v6.2.0 Core Injection: Atomically apply SSoT 18-seed + 18-syntax tokens & wallpaper
+      // v6.2.0 Core Injection: Atomically apply SSoT 18-seed + 18-syntax tokens, glass tokens & backdrop
+      const activeGlassStyle = normalizeGlassStyle(
+        (IS_SWARM_PLUGIN_FRAME && window.__ag_host_glass_style) ||
+          window.__ag_runtime_glass_style ||
+          DEFAULT_GLASS_STYLE
+      );
+      const activeGlassBackdrop = normalizeGlassBackdrop(
+        (IS_SWARM_PLUGIN_FRAME && window.__ag_host_glass_backdrop) ||
+          window.__ag_runtime_glass_backdrop ||
+          DEFAULT_GLASS_BACKDROP
+      );
+      const activeGlassReading =
+        typeof (IS_SWARM_PLUGIN_FRAME && typeof window.__ag_host_glass_reading === 'boolean'
+          ? window.__ag_host_glass_reading
+          : window.__ag_runtime_glass_reading) === 'boolean'
+          ? IS_SWARM_PLUGIN_FRAME && typeof window.__ag_host_glass_reading === 'boolean'
+            ? window.__ag_host_glass_reading
+            : window.__ag_runtime_glass_reading
+          : DEFAULT_GLASS_READING;
+      const activeGlassStrength = normalizeGlassStrength(
+        (IS_SWARM_PLUGIN_FRAME && typeof window.__ag_host_glass_strength === 'number'
+          ? window.__ag_host_glass_strength
+          : window.__ag_runtime_glass_strength) ?? DEFAULT_GLASS_STRENGTH
+      );
+      const activeGlassWallpaperUri =
+        typeof window.__ag_glass_wallpaper_data_uri === 'string'
+          ? window.__ag_glass_wallpaper_data_uri
+          : BOOT_GLASS_WALLPAPER_DATA_URI;
+
+      const prevGlassAttr = document.documentElement.getAttribute('data-ag-glass');
+      const prevGlassBdAttr = document.documentElement.getAttribute('data-ag-glass-backdrop');
       applyChuanbanThemeBridge({
         isNative: targetPreset === PRESETS.NATIVE,
         isDark,
         lightPreset: targetPreset,
-        darkPreset: targetDarkPreset
+        darkPreset: targetDarkPreset,
+        glassStyle: activeGlassStyle,
+        glassBackdrop: activeGlassBackdrop,
+        glassReadingSurface: activeGlassReading,
+        glassStrength: activeGlassStrength,
+        customWallpaperDataUri: activeGlassWallpaperUri
       });
+      const glassChanged = prevGlassAttr !== activeGlassStyle || prevGlassBdAttr !== activeGlassBackdrop;
 
       syncThemeStyleSheetEnabled(targetPreset === PRESETS.NATIVE);
       window.__ag_resolved_theme_mode = targetMode;
       dedupFallbackGoogleFontsLink();
 
       if (IS_SWARM_PLUGIN_FRAME && document.documentElement) {
-        const swarmThemeSig = `${targetMode}|${targetPreset}|${targetDarkPreset}`;
+        const swarmThemeSig = `${targetMode}|${targetPreset}|${targetDarkPreset}|${activeGlassStyle}`;
         if (window.__ag_last_swarm_theme_sig !== swarmThemeSig) {
           window.__ag_last_swarm_theme_sig = swarmThemeSig;
           const nextRev = (window.__ag_swarm_theme_rev || 0) + 1;
@@ -2882,8 +3584,8 @@
       }
 
       const bodyStateFlag = bodyEl ? (bodyEl.hasAttribute('data-agy-theme') || bodyEl.hasAttribute('data-newux-theme') ? 2 : 1) : 0;
-      const surfaceForce = darkPresetChanged || lightPresetChanged;
-      const surfaceSyncKey = `${targetMode}|${targetPreset}|${targetDarkPreset}|${bodyStateFlag}|${window.__ag_style_rev || 0}`;
+      const surfaceForce = darkPresetChanged || lightPresetChanged || glassChanged;
+      const surfaceSyncKey = `${targetMode}|${targetPreset}|${targetDarkPreset}|${activeGlassStyle}|${activeGlassBackdrop}|${bodyStateFlag}|${window.__ag_style_rev || 0}`;
       if (surfaceForce || window.__ag_last_surface_sync_key !== surfaceSyncKey) {
         if (bodyEl) {
           window.__ag_last_surface_sync_key = surfaceSyncKey;
@@ -2969,6 +3671,53 @@
     try {
       Storage.prototype.setItem.call(localStorage, 'theme-color-flavor', window.__ag_runtime_light_preset);
     } catch (e) {}
+    if (typeof window.__ag_sync_preset_fn === 'function') {
+      window.__ag_sync_preset_fn();
+    }
+  };
+  window.__ag_set_host_glass_config = (patch) => {
+    if (!patch || typeof patch !== 'object') return;
+    if (
+      !IS_SWARM_PLUGIN_FRAME &&
+      window.__ag_pending_persist_map &&
+      window.__ag_pending_persist_map.glassConfig !== undefined
+    ) {
+      return;
+    }
+    if (patch.glassStyle !== undefined) {
+      const normStyle = normalizeGlassStyle(patch.glassStyle);
+      window.__ag_runtime_glass_style = normStyle;
+      if (IS_SWARM_PLUGIN_FRAME) window.__ag_host_glass_style = normStyle;
+      try {
+        Storage.prototype.setItem.call(localStorage, 'ag-glass-style', normStyle);
+      } catch (e) {}
+    }
+    if (patch.glassBackdrop !== undefined) {
+      const normBd = normalizeGlassBackdrop(patch.glassBackdrop);
+      window.__ag_runtime_glass_backdrop = normBd;
+      if (IS_SWARM_PLUGIN_FRAME) window.__ag_host_glass_backdrop = normBd;
+      try {
+        Storage.prototype.setItem.call(localStorage, 'ag-glass-backdrop', normBd);
+      } catch (e) {}
+    }
+    if (typeof patch.glassReadingSurface === 'boolean') {
+      window.__ag_runtime_glass_reading = patch.glassReadingSurface;
+      if (IS_SWARM_PLUGIN_FRAME) window.__ag_host_glass_reading = patch.glassReadingSurface;
+      try {
+        Storage.prototype.setItem.call(localStorage, 'ag-glass-reading', patch.glassReadingSurface ? '1' : '0');
+      } catch (e) {}
+    }
+    if (typeof patch.glassStrength === 'number' && Number.isFinite(patch.glassStrength)) {
+      const normStr = normalizeGlassStrength(patch.glassStrength);
+      window.__ag_runtime_glass_strength = normStr;
+      if (IS_SWARM_PLUGIN_FRAME) window.__ag_host_glass_strength = normStr;
+    }
+    if (typeof patch.glassWallpaperDataUri === 'string') {
+      window.__ag_glass_wallpaper_data_uri = patch.glassWallpaperDataUri;
+    }
+    if (typeof patch.glassWallpaperName === 'string') {
+      window.__ag_glass_wallpaper_name = patch.glassWallpaperName;
+    }
     if (typeof window.__ag_sync_preset_fn === 'function') {
       window.__ag_sync_preset_fn();
     }
@@ -3254,7 +4003,15 @@
       if (!window.__ag_pending_persist_map) {
         window.__ag_pending_persist_map = {};
       }
-      window.__ag_pending_persist_map[kind] = val;
+      if (kind === 'glassConfig' && val && typeof val === 'object') {
+        window.__ag_pending_persist_map.glassConfig = Object.assign(
+          {},
+          window.__ag_pending_persist_map.glassConfig || {},
+          val
+        );
+      } else {
+        window.__ag_pending_persist_map[kind] = val;
+      }
       if (window.__ag_persist_preset_timer) {
         clearTimeout(window.__ag_persist_preset_timer);
       }
@@ -3275,6 +4032,11 @@
         if (map.uiLang !== undefined && typeof window.__agSetUiLang === 'function') {
           try {
             window.__agSetUiLang(map.uiLang);
+          } catch (e) {}
+        }
+        if (map.glassConfig !== undefined && typeof window.__agSetGlassConfig === 'function') {
+          try {
+            window.__agSetGlassConfig(JSON.stringify(map.glassConfig));
           } catch (e) {}
         }
       }, 120);
@@ -3350,6 +4112,99 @@
         schedulePresetPersist('light', normalized);
       }
     }
+
+    function setRuntimeGlassConfig(patch, persist = true) {
+      if (!patch || typeof patch !== 'object') return;
+      const persistPatch = {};
+      if (patch.glassStyle !== undefined) {
+        const normStyle = normalizeGlassStyle(patch.glassStyle);
+        window.__ag_runtime_glass_style = normStyle;
+        persistPatch.glassStyle = normStyle;
+        try {
+          Storage.prototype.setItem.call(localStorage, 'ag-glass-style', normStyle);
+        } catch (e) {}
+      }
+      if (patch.glassBackdrop !== undefined) {
+        const normBd = normalizeGlassBackdrop(patch.glassBackdrop);
+        window.__ag_runtime_glass_backdrop = normBd;
+        persistPatch.glassBackdrop = normBd;
+        try {
+          Storage.prototype.setItem.call(localStorage, 'ag-glass-backdrop', normBd);
+        } catch (e) {}
+      }
+      if (typeof patch.glassReadingSurface === 'boolean') {
+        window.__ag_runtime_glass_reading = patch.glassReadingSurface;
+        persistPatch.glassReadingSurface = patch.glassReadingSurface;
+        try {
+          Storage.prototype.setItem.call(localStorage, 'ag-glass-reading', patch.glassReadingSurface ? '1' : '0');
+        } catch (e) {}
+      }
+      if (typeof patch.glassStrength === 'number' && Number.isFinite(patch.glassStrength)) {
+        const normStr = normalizeGlassStrength(patch.glassStrength);
+        window.__ag_runtime_glass_strength = normStr;
+        persistPatch.glassStrength = normStr;
+      }
+      if (patch.clearWallpaper === true) {
+        window.__ag_glass_wallpaper_data_uri = '';
+        window.__ag_glass_wallpaper_name = '';
+        persistPatch.clearWallpaper = true;
+      }
+      syncChuanbanPreset();
+      if (typeof window.__ag_sync_warm_night_btn_fn === 'function') {
+        window.__ag_sync_warm_night_btn_fn();
+      }
+      if (persist && Object.keys(persistPatch).length > 0) {
+        schedulePresetPersist('glassConfig', persistPatch);
+      }
+    }
+
+    function pickCustomGlassWallpaper() {
+      try {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml';
+        input.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;pointer-events:none;';
+        input.addEventListener('change', () => {
+          const file = input.files && input.files[0];
+          input.remove();
+          if (!file) return;
+          if (file.size > 10 * 1024 * 1024) {
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            const dataUri = typeof reader.result === 'string' ? reader.result : '';
+            if (!dataUri || !/^data:image\/(?:png|jpeg|jpg|webp|gif|svg\+xml);base64,/i.test(dataUri)) return;
+            const fileName = String(file.name || 'wallpaper.png').slice(0, 120);
+            window.__ag_glass_wallpaper_data_uri = dataUri;
+            window.__ag_glass_wallpaper_name = fileName;
+            window.__ag_runtime_glass_backdrop = 'custom';
+            try {
+              Storage.prototype.setItem.call(localStorage, 'ag-glass-backdrop', 'custom');
+            } catch (e) {}
+            syncChuanbanPreset();
+            if (typeof window.__ag_sync_warm_night_btn_fn === 'function') {
+              window.__ag_sync_warm_night_btn_fn();
+            }
+            if (typeof window.__agSetGlassWallpaper === 'function') {
+              try {
+                window.__agSetGlassWallpaper(JSON.stringify({ name: fileName, dataUri }));
+              } catch (e) {}
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+        document.body.appendChild(input);
+        input.click();
+      } catch (e) {}
+    }
+
+    window.__ag_set_glass_style_fn = (nextStyle, persist = true) =>
+      setRuntimeGlassConfig({ glassStyle: nextStyle }, persist);
+    window.__ag_set_glass_backdrop_fn = (nextBackdrop, persist = true) =>
+      setRuntimeGlassConfig({ glassBackdrop: nextBackdrop }, persist);
+    window.__ag_set_glass_reading_fn = (nextReading, persist = true) =>
+      setRuntimeGlassConfig({ glassReadingSurface: !!nextReading }, persist);
 
     // Antigravity 官方流线 A 形标志、仿 Claude 近似放射性星芒与 MO 徽标路径
     const AGY_BRAND_GLYPH_PATH =
@@ -3659,6 +4514,121 @@
           }
           if (sw.getAttribute('aria-label') !== uiStr.followSystemLabel) {
             sw.setAttribute('aria-label', uiStr.followSystemLabel);
+          }
+        }
+      }
+
+      const activeGlassStyle = normalizeGlassStyle(
+        window.__ag_runtime_glass_style || document.documentElement.getAttribute('data-ag-glass') || DEFAULT_GLASS_STYLE
+      );
+      const activeGlassBackdrop = normalizeGlassBackdrop(
+        window.__ag_runtime_glass_backdrop ||
+          document.documentElement.getAttribute('data-ag-glass-backdrop') ||
+          DEFAULT_GLASS_BACKDROP
+      );
+      const activeGlassReading =
+        typeof window.__ag_runtime_glass_reading === 'boolean'
+          ? window.__ag_runtime_glass_reading
+          : DEFAULT_GLASS_READING;
+      const curWpUri =
+        typeof window.__ag_glass_wallpaper_data_uri === 'string'
+          ? window.__ag_glass_wallpaper_data_uri
+          : BOOT_GLASS_WALLPAPER_DATA_URI;
+      const hasCustomWp = Boolean(curWpUri);
+      const customWpName = String(
+        typeof window.__ag_glass_wallpaper_name === 'string'
+          ? window.__ag_glass_wallpaper_name
+          : BOOT_GLASS_WALLPAPER_NAME || ''
+      ).trim();
+      const hideGlassSubRows = isNativePreset || activeGlassStyle === 'solid';
+
+      const glassStyleRows = document.querySelectorAll('[data-ag-glass-style-row="1"]');
+      for (let i = 0; i < glassStyleRows.length; i++) {
+        const row = glassStyleRows[i];
+        const lbl = row.querySelector('[data-ag-glass-style-label="1"]');
+        if (lbl && lbl.textContent !== uiStr.glassStyleLabel) lbl.textContent = uiStr.glassStyleLabel;
+        const desc = row.querySelector('[data-ag-glass-style-desc="1"]');
+        const wantDesc = uiStr.glassStyleDescs[activeGlassStyle] || uiStr.glassStyleDescs.liquid;
+        if (desc && desc.textContent !== wantDesc) desc.textContent = wantDesc;
+        const gGroup = row.querySelector('[data-ag-glass-toggle-group="1"]');
+        if (gGroup) {
+          if (gGroup.getAttribute('data-ag-active-glass') !== activeGlassStyle) {
+            gGroup.setAttribute('data-ag-active-glass', activeGlassStyle);
+          }
+          for (const slot of ['solid', 'frosted', 'liquid']) {
+            const btn = gGroup.querySelector(`button[data-ag-glass-btn="${slot}"]`);
+            if (!btn) continue;
+            const wantText = uiStr.glassStyleButtons[slot];
+            const wantTip = uiStr.glassStyleTooltips[slot];
+            if (btn.textContent !== wantText) btn.textContent = wantText;
+            if (btn.getAttribute('aria-label') !== wantTip) btn.setAttribute('aria-label', wantTip);
+            if (btn.getAttribute('aria-pressed') !== String(activeGlassStyle === slot)) {
+              btn.setAttribute('aria-pressed', String(activeGlassStyle === slot));
+            }
+          }
+        }
+      }
+
+      const glassBdRows = document.querySelectorAll('[data-ag-glass-backdrop-row="1"]');
+      for (let i = 0; i < glassBdRows.length; i++) {
+        const row = glassBdRows[i];
+        row.hidden = hideGlassSubRows;
+        const lbl = row.querySelector('[data-ag-glass-backdrop-label="1"]');
+        if (lbl && lbl.textContent !== uiStr.glassBackdropLabel) lbl.textContent = uiStr.glassBackdropLabel;
+        const desc = row.querySelector('[data-ag-glass-backdrop-desc="1"]');
+        let wantBdDesc = uiStr.glassBackdropDescs[activeGlassBackdrop] || uiStr.glassBackdropDescs.auto;
+        if (activeGlassBackdrop === 'custom') {
+          wantBdDesc = hasCustomWp
+            ? customWpName
+              ? `${uiStr.glassBackdropDescs.custom} · ${customWpName}`
+              : uiStr.glassBackdropDescs.custom
+            : uiStr.glassBackdropDescs.customEmpty;
+        }
+        if (desc && desc.textContent !== wantBdDesc) desc.textContent = wantBdDesc;
+        const bdGroup = row.querySelector('[data-ag-glass-backdrop-group="1"]');
+        if (bdGroup) {
+          if (bdGroup.getAttribute('data-ag-active-backdrop') !== activeGlassBackdrop) {
+            bdGroup.setAttribute('data-ag-active-backdrop', activeGlassBackdrop);
+          }
+          for (const slot of ['auto', 'prism', 'ocean', 'custom', 'none']) {
+            const btn = bdGroup.querySelector(`button[data-ag-glass-bd-btn="${slot}"]`);
+            if (!btn) continue;
+            const wantText = uiStr.glassBackdropButtons[slot];
+            const wantTip = uiStr.glassBackdropTooltips[slot];
+            if (btn.textContent !== wantText) btn.textContent = wantText;
+            if (btn.getAttribute('aria-label') !== wantTip) btn.setAttribute('aria-label', wantTip);
+            if (btn.getAttribute('aria-pressed') !== String(activeGlassBackdrop === slot)) {
+              btn.setAttribute('aria-pressed', String(activeGlassBackdrop === slot));
+            }
+          }
+        }
+        const clearBtn = row.querySelector('button[data-ag-glass-wp-clear="1"]');
+        if (clearBtn) {
+          clearBtn.hidden = !hasCustomWp;
+          if (clearBtn.textContent !== uiStr.glassWallpaperClearBtn) {
+            clearBtn.textContent = uiStr.glassWallpaperClearBtn;
+          }
+          if (clearBtn.getAttribute('aria-label') !== uiStr.glassWallpaperClearTooltip) {
+            clearBtn.setAttribute('aria-label', uiStr.glassWallpaperClearTooltip);
+          }
+        }
+      }
+
+      const glassReadingRows = document.querySelectorAll('[data-ag-glass-reading-row="1"]');
+      for (let i = 0; i < glassReadingRows.length; i++) {
+        const row = glassReadingRows[i];
+        row.hidden = hideGlassSubRows || activeGlassBackdrop === 'none';
+        const lbl = row.querySelector('[data-ag-glass-reading-label="1"]');
+        if (lbl && lbl.textContent !== uiStr.glassReadingLabel) lbl.textContent = uiStr.glassReadingLabel;
+        const desc = row.querySelector('[data-ag-glass-reading-desc="1"]');
+        if (desc && desc.textContent !== uiStr.glassReadingDesc) desc.textContent = uiStr.glassReadingDesc;
+        const sw = row.querySelector('[data-ag-glass-reading-switch="1"]');
+        if (sw) {
+          if (sw.getAttribute('aria-checked') !== String(activeGlassReading)) {
+            sw.setAttribute('aria-checked', String(activeGlassReading));
+          }
+          if (sw.getAttribute('aria-label') !== uiStr.glassReadingLabel) {
+            sw.setAttribute('aria-label', uiStr.glassReadingLabel);
           }
         }
       }
@@ -4235,12 +5205,243 @@
         sysFollowRow.appendChild(leftCol);
         sysFollowRow.appendChild(rightCol);
         const sysFollowAnchor = card.querySelector(
-          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"]'
+          '[data-ag-glass-style-row="1"], [data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"]'
         );
         if (sysFollowAnchor && sysFollowAnchor.parentElement === card) {
           card.insertBefore(sysFollowRow, sysFollowAnchor);
         } else {
           card.appendChild(sysFollowRow);
+        }
+      }
+
+      // 外观卡片独立「表面材质」「玻璃底景」「阅读玻璃底板」三行控制（紧接跟随系统下方）
+      if (card && !card.querySelector('[data-ag-glass-style-row="1"]')) {
+        const uiStr = getSelfUiStrings();
+        const curGlass = normalizeGlassStyle(window.__ag_runtime_glass_style || DEFAULT_GLASS_STYLE);
+        const curBackdrop = normalizeGlassBackdrop(window.__ag_runtime_glass_backdrop || DEFAULT_GLASS_BACKDROP);
+        const curReading =
+          typeof window.__ag_runtime_glass_reading === 'boolean'
+            ? window.__ag_runtime_glass_reading
+            : DEFAULT_GLASS_READING;
+        const baseRowCls =
+          themeRow.className || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
+
+        // Row 1: 表面材质（实色 / 磨砂 / 液态）
+        const styleRow = document.createElement('div');
+        styleRow.setAttribute('data-ag-glass-style-row', '1');
+        styleRow.className = baseRowCls;
+        const sLeft = document.createElement('div');
+        sLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const sLblWrap = document.createElement('div');
+        sLblWrap.className = 'flex items-center gap-1.5';
+        const sLbl = document.createElement('span');
+        sLbl.setAttribute('data-ag-glass-style-label', '1');
+        sLbl.textContent = uiStr.glassStyleLabel;
+        sLblWrap.appendChild(sLbl);
+        const sDesc = document.createElement('span');
+        sDesc.setAttribute('data-ag-glass-style-desc', '1');
+        sDesc.textContent = uiStr.glassStyleDescs[curGlass] || uiStr.glassStyleDescs.liquid;
+        sLeft.appendChild(sLblWrap);
+        sLeft.appendChild(sDesc);
+
+        const sRight = document.createElement('div');
+        sRight.className = 'shrink-0';
+        const gGroup = document.createElement('div');
+        gGroup.setAttribute('data-orientation', 'horizontal');
+        gGroup.setAttribute('aria-orientation', 'horizontal');
+        gGroup.setAttribute('role', 'group');
+        gGroup.setAttribute('data-slot', 'toggle-group');
+        gGroup.setAttribute('data-ag-theme-toggle-group', '0');
+        gGroup.setAttribute('data-ag-glass-toggle-group', '1');
+        gGroup.setAttribute('data-ag-active-glass', curGlass);
+        gGroup.className = group.className;
+
+        for (const slot of ['solid', 'frosted', 'liquid']) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute('data-ag-glass-btn', slot);
+          b.setAttribute('aria-label', uiStr.glassStyleTooltips[slot]);
+          b.setAttribute('aria-pressed', String(curGlass === slot));
+          b.className = lightBtn.className;
+          b.textContent = uiStr.glassStyleButtons[slot];
+          b.addEventListener('mouseenter', () => {
+            scheduleThemeBtnTooltip(b, getSelfUiStrings().glassStyleTooltips[slot], false);
+          });
+          b.addEventListener('mouseleave', hideThemeBtnTooltip);
+          b.addEventListener('focus', () => {
+            scheduleThemeBtnTooltip(b, getSelfUiStrings().glassStyleTooltips[slot], false);
+          });
+          b.addEventListener('blur', hideThemeBtnTooltip);
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            hideThemeBtnTooltip(false);
+            setRuntimeGlassConfig({ glassStyle: slot }, true);
+          });
+          gGroup.appendChild(b);
+        }
+        sRight.appendChild(gGroup);
+        styleRow.appendChild(sLeft);
+        styleRow.appendChild(sRight);
+
+        // Row 2: 玻璃底景（柔光 / 琉璃 / 极光 / 壁纸 / 无 + 清除壁纸按钮）
+        const bdRow = document.createElement('div');
+        bdRow.setAttribute('data-ag-glass-backdrop-row', '1');
+        bdRow.className = baseRowCls;
+        const bLeft = document.createElement('div');
+        bLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const bLblWrap = document.createElement('div');
+        bLblWrap.className = 'flex items-center gap-1.5';
+        const bLbl = document.createElement('span');
+        bLbl.setAttribute('data-ag-glass-backdrop-label', '1');
+        bLbl.textContent = uiStr.glassBackdropLabel;
+        bLblWrap.appendChild(bLbl);
+        const bDesc = document.createElement('span');
+        bDesc.setAttribute('data-ag-glass-backdrop-desc', '1');
+        bDesc.textContent = uiStr.glassBackdropDescs[curBackdrop] || uiStr.glassBackdropDescs.auto;
+        bLeft.appendChild(bLblWrap);
+        bLeft.appendChild(bDesc);
+
+        const bRight = document.createElement('div');
+        bRight.className = 'shrink-0 ag-glass-bd-controls';
+        const bdGroup = document.createElement('div');
+        bdGroup.setAttribute('data-orientation', 'horizontal');
+        bdGroup.setAttribute('aria-orientation', 'horizontal');
+        bdGroup.setAttribute('role', 'group');
+        bdGroup.setAttribute('data-slot', 'toggle-group');
+        bdGroup.setAttribute('data-ag-theme-toggle-group', '0');
+        bdGroup.setAttribute('data-ag-glass-backdrop-group', '1');
+        bdGroup.setAttribute('data-ag-active-backdrop', curBackdrop);
+        bdGroup.className = group.className;
+
+        for (const slot of ['auto', 'prism', 'ocean', 'custom', 'none']) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute('data-ag-glass-bd-btn', slot);
+          b.setAttribute('aria-label', uiStr.glassBackdropTooltips[slot]);
+          b.setAttribute('aria-pressed', String(curBackdrop === slot));
+          b.className = lightBtn.className;
+          b.textContent = uiStr.glassBackdropButtons[slot];
+          b.addEventListener('mouseenter', () => {
+            scheduleThemeBtnTooltip(b, getSelfUiStrings().glassBackdropTooltips[slot], false);
+          });
+          b.addEventListener('mouseleave', hideThemeBtnTooltip);
+          b.addEventListener('focus', () => {
+            scheduleThemeBtnTooltip(b, getSelfUiStrings().glassBackdropTooltips[slot], false);
+          });
+          b.addEventListener('blur', hideThemeBtnTooltip);
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            hideThemeBtnTooltip(false);
+            if (slot === 'custom') {
+              const liveWpUri =
+                typeof window.__ag_glass_wallpaper_data_uri === 'string'
+                  ? window.__ag_glass_wallpaper_data_uri
+                  : BOOT_GLASS_WALLPAPER_DATA_URI;
+              const hasWpNow = Boolean(liveWpUri);
+              if (hasWpNow && normalizeGlassBackdrop(window.__ag_runtime_glass_backdrop || DEFAULT_GLASS_BACKDROP) !== 'custom') {
+                setRuntimeGlassConfig({ glassBackdrop: 'custom' }, true);
+              } else {
+                pickCustomGlassWallpaper();
+              }
+            } else {
+              setRuntimeGlassConfig({ glassBackdrop: slot }, true);
+            }
+          });
+          bdGroup.appendChild(b);
+        }
+
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'ag-glass-wp-clear-btn';
+        clearBtn.setAttribute('data-ag-glass-wp-clear', '1');
+        clearBtn.textContent = uiStr.glassWallpaperClearBtn;
+        clearBtn.setAttribute('aria-label', uiStr.glassWallpaperClearTooltip);
+        const initWpUri =
+          typeof window.__ag_glass_wallpaper_data_uri === 'string'
+            ? window.__ag_glass_wallpaper_data_uri
+            : BOOT_GLASS_WALLPAPER_DATA_URI;
+        clearBtn.hidden = !Boolean(initWpUri);
+        clearBtn.addEventListener('mouseenter', () => {
+          scheduleThemeBtnTooltip(clearBtn, getSelfUiStrings().glassWallpaperClearTooltip, false);
+        });
+        clearBtn.addEventListener('mouseleave', hideThemeBtnTooltip);
+        clearBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          hideThemeBtnTooltip(false);
+          setRuntimeGlassConfig({ glassBackdrop: 'auto', clearWallpaper: true }, true);
+        });
+
+        bRight.appendChild(bdGroup);
+        bRight.appendChild(clearBtn);
+        bdRow.appendChild(bLeft);
+        bdRow.appendChild(bRight);
+
+        // Row 3: 阅读玻璃底板开关
+        const readRow = document.createElement('div');
+        readRow.setAttribute('data-ag-glass-reading-row', '1');
+        readRow.className = baseRowCls;
+        const rLeft = document.createElement('div');
+        rLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const rLblWrap = document.createElement('div');
+        rLblWrap.className = 'flex items-center gap-1.5';
+        const rLbl = document.createElement('span');
+        rLbl.setAttribute('data-ag-glass-reading-label', '1');
+        rLbl.textContent = uiStr.glassReadingLabel;
+        rLblWrap.appendChild(rLbl);
+        const rDesc = document.createElement('span');
+        rDesc.setAttribute('data-ag-glass-reading-desc', '1');
+        rDesc.textContent = uiStr.glassReadingDesc;
+        rLeft.appendChild(rLblWrap);
+        rLeft.appendChild(rDesc);
+
+        const rRight = document.createElement('div');
+        rRight.className = 'shrink-0 flex items-center';
+        const rSw = document.createElement('button');
+        rSw.type = 'button';
+        rSw.setAttribute('role', 'switch');
+        rSw.setAttribute('data-ag-glass-reading-switch', '1');
+        rSw.setAttribute('aria-checked', String(curReading));
+        rSw.setAttribute('aria-label', uiStr.glassReadingLabel);
+        const rThumb = document.createElement('span');
+        rThumb.className = 'ag-sys-follow-thumb';
+        rThumb.setAttribute('aria-hidden', 'true');
+        rSw.appendChild(rThumb);
+        rSw.addEventListener('mouseenter', () => {
+          scheduleThemeBtnTooltip(rSw, getSelfUiStrings().glassReadingTooltip, false);
+        });
+        rSw.addEventListener('mouseleave', hideThemeBtnTooltip);
+        rSw.addEventListener('focus', () => {
+          scheduleThemeBtnTooltip(rSw, getSelfUiStrings().glassReadingTooltip, false);
+        });
+        rSw.addEventListener('blur', hideThemeBtnTooltip);
+        rSw.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          hideThemeBtnTooltip(false);
+          const curVal =
+            typeof window.__ag_runtime_glass_reading === 'boolean'
+              ? window.__ag_runtime_glass_reading
+              : DEFAULT_GLASS_READING;
+          setRuntimeGlassConfig({ glassReadingSurface: !curVal }, true);
+        });
+        rRight.appendChild(rSw);
+        readRow.appendChild(rLeft);
+        readRow.appendChild(rRight);
+
+        const glassAnchor = card.querySelector(
+          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"]'
+        );
+        if (glassAnchor && glassAnchor.parentElement === card) {
+          card.insertBefore(styleRow, glassAnchor);
+          card.insertBefore(bdRow, glassAnchor);
+          card.insertBefore(readRow, glassAnchor);
+        } else {
+          card.appendChild(styleRow);
+          card.appendChild(bdRow);
+          card.appendChild(readRow);
         }
       }
 
@@ -4807,7 +6008,7 @@
         } catch (e) {}
       }
       const APPEARANCE_SKIP_SELECTOR =
-        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
+        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-glass-style-row="1"], [data-ag-glass-backdrop-row="1"], [data-ag-glass-reading-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
       const scheduleAppearanceGroupScan = () => {
         if (document.hidden || typeof requestAnimationFrame !== 'function') {
           if (!window.__ag_appearance_scan_timer) {
@@ -6499,7 +7700,7 @@
     }
 
     const CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR =
-      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
+      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-glass-style-row="1"], [data-ag-glass-backdrop-row="1"], [data-ag-glass-reading-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
     const TEXT_IMMUTABLE_EXCLUDE_SELECTOR =
       'textarea, input, [contenteditable="true"], [data-testid="conversation-navigator-turn"], ' +
       CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR;
@@ -11599,6 +12800,22 @@
     version: PATCH_VERSION,
     preset: DEFAULT_PRESET,
     darkPreset: DEFAULT_DARK_PRESET,
+    get glassStyle() {
+      return window.__ag_runtime_glass_style || DEFAULT_GLASS_STYLE;
+    },
+    get glassBackdrop() {
+      return window.__ag_runtime_glass_backdrop || DEFAULT_GLASS_BACKDROP;
+    },
+    get glassReadingSurface() {
+      return typeof window.__ag_runtime_glass_reading === 'boolean'
+        ? window.__ag_runtime_glass_reading
+        : DEFAULT_GLASS_READING;
+    },
+    get glassStrength() {
+      return typeof window.__ag_runtime_glass_strength === 'number'
+        ? window.__ag_runtime_glass_strength
+        : DEFAULT_GLASS_STRENGTH;
+    },
     config: boot.config || {},
     modules: MODULES,
     features: MODULES,

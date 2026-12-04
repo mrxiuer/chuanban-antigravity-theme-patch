@@ -906,6 +906,21 @@ html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] body:not([da
   --shell-canvas: transparent;
 }
 
+/* Native stylesheets reassign `--shell-canvas` on `.agy-shell` / `.agy-inset-shell` (including `.dark` & `body[data-agy-theme]`),
+   which shadows the body variable and leaves opaque patches on `bg-[var(--shell-canvas)]` widgets such as the top-right
+   `toggle-aux-sidebar` wrapper and split-pane bands. Keep WCV browser-hole guards intact so hole masks stay opaque. */
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] body:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) .agy-shell,
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] body:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) .agy-inset-shell,
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] body[data-agy-theme]:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) .agy-shell,
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] body[data-agy-theme]:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) .agy-inset-shell {
+  --shell-canvas: transparent !important;
+}
+
+html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] body:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) .agy-inset-shell > div.absolute > div:has(> [data-testid="toggle-aux-sidebar"]) {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
 html:not([data-ag-preset="native"])[data-ag-glass-has-backdrop="1"] #root {
   position: relative !important;
   z-index: 1 !important;
